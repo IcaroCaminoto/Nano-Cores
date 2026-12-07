@@ -221,12 +221,12 @@ Public Function Pricing_PreencherCustos(Optional ByVal linhas As Collection, _
     If codigos.Count > 0 Then
         pacote = Pricing_ObterPacoteOuAvisar()
         If Len(pacote) = 0 Then
-            If bloquearInclusao Then Call BloquearInclusao(estado, arr, alvo, idxCod)
+            If bloquearInclusao Then Call ApagarCodigosSemCusto(estado, arr, alvo, idxCod)
             Exit Function
         End If
         Set custos = Pricing_ObterCustosDoPacote(pacote, codigos, alertas)
         If custos Is Nothing Then
-            If bloquearInclusao Then Call BloquearInclusao(estado, arr, alvo, idxCod)
+            If bloquearInclusao Then Call ApagarCodigosSemCusto(estado, arr, alvo, idxCod)
             Exit Function
         End If
     End If
@@ -282,11 +282,11 @@ ErroEscrita:
 End Function
 
 ' ==============================================================================
-' Procedimento Privado: BloquearInclusao
+' Procedimento Privado: ApagarCodigosSemCusto
 ' Finalidade: Desfazer a digitação do código (apaga o Código das linhas) quando
 '             não há como buscar o custo, para nada entrar na CfPcfic sem custo.
 ' ==============================================================================
-Private Sub BloquearInclusao(ByVal estado As clsListState, ByRef arr As Variant, _
+Private Sub ApagarCodigosSemCusto(ByVal estado As clsListState, ByRef arr As Variant, _
                              ByVal linhas As Collection, ByVal idxCod As Long)
     Dim linha As Variant
     Dim prevEvents As Boolean, prevScreen As Boolean
