@@ -19,6 +19,7 @@ Public Const DB_FILE_PRODUTOS As String = "Cerulean_DB_Produtos.xlsx"
 Public Const DB_FILE_PARAM_ASSOC As String = "Cerulean_DB_Parametros_Associacao_Produtos.xlsx"
 Public Const DB_FILE_CUSTOS As String = "Cerulean_DB_Custos.xlsx"
 Public Const DB_FILE_IMPOSTOS As String = "Cerulean_DB_Impostos.xlsx"
+Public Const DB_FILE_LOG As String = "Cerulean_DB_Log.xlsx"                 ' spec-013: log de execuções
 
 ' ==============================================================================
 ' Função: Config_FallbackDatabaseFolder
@@ -28,6 +29,28 @@ Public Const DB_FILE_IMPOSTOS As String = "Cerulean_DB_Impostos.xlsx"
 ' ==============================================================================
 Public Function Config_FallbackDatabaseFolder() As String
     Config_FallbackDatabaseFolder = "G:\" & ChrW(205) & "caro\Cerulean_DB\sheets\database"
+End Function
+
+' ==============================================================================
+' Infraestrutura do Engine (spec-013, Module 7)
+'   Config_PastaBin        : G:\Ícaro\Cerulean_DB\bin (manifesto, catálogo, DLLs)
+'   Config_PastaBinLocal   : %LOCALAPPDATA%\NanoCores\bin (cópia local das DLLs)
+'   Config_ArquivoLogPendente: %LOCALAPPDATA%\NanoCores\log_pendente.jsonl
+' ==============================================================================
+Public Function Config_PastaBin() As String
+    Config_PastaBin = "G:\" & ChrW(205) & "caro\Cerulean_DB\bin"
+End Function
+
+Public Function Config_PastaBinLocal() As String
+    Config_PastaBinLocal = PastaLocalNanoCores() & "\bin"
+End Function
+
+Public Function Config_ArquivoLogPendente() As String
+    Config_ArquivoLogPendente = PastaLocalNanoCores() & "\log_pendente.jsonl"
+End Function
+
+Private Function PastaLocalNanoCores() As String
+    PastaLocalNanoCores = Environ$("LOCALAPPDATA") & "\NanoCores"
 End Function
 
 ' ==============================================================================

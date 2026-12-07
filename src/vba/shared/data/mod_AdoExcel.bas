@@ -22,6 +22,7 @@ Private Const AD_VAR_WCHAR As Long = 202
 Private Const AD_PARAM_INPUT As Long = 1
 Private Const AD_STATE_OPEN As Long = 1
 Private Const AD_SCHEMA_TABLES As Long = 20
+Private Const AD_EXECUTE_NO_RECORDS As Long = 128
 
 ' ==============================================================================
 ' Função: Ado_AbrirConexaoExcel
@@ -40,6 +41,34 @@ Public Function Ado_AbrirConexaoExcel(ByVal caminhoArquivo As String) As Object
               "Data Source=" & caminhoArquivo & ";" & _
               "Extended Properties=""Excel 12.0 Xml;HDR=YES;IMEX=1"";"
     Set Ado_AbrirConexaoExcel = conn
+End Function
+
+' ==============================================================================
+' Função: Ado_AbrirConexaoExcelEscrita (spec-011 Module 3; usada pela spec-013)
+' Finalidade: Conexão de LEITURA E ESCRITA com um .xlsx: mesma string de
+'             Ado_AbrirConexaoExcel, sem IMEX=1 e com Mode=ReadWrite.
+'             O arquivo pode não existir ainda (CREATE TABLE o cria); a pasta,
+'             sim, precisa existir.
+' ==============================================================================
+Public Function Ado_AbrirConexaoExcelEscrita(ByVal caminhoArquivo As String) As Object
+    Dim conn As Object
+    Dim pasta As String
+    Dim p As Long
+
+    p = InStrRev(caminhoArquivo, "\")
+    If p = 0 Then p = InStrRev(caminhoArquivo, "/")
+    If p > 1 Then pasta = Left$(caminhoArquivo, p - 1)
+    If Not PastaExiste(pasta) Then
+        Err.Raise ERR_ADO_ARQUIVO_AUSENTE, "mod_AdoExcel", _
+                  "Pasta da base n" & ChrW(227) & "o encontrada (verifique a conex" & ChrW(227) & "o com a rede): " & caminhoArquivo
+    End If
+
+    Set conn = CreateObject("ADODB.Connection")
+    conn.Open "Provider=Microsoft.ACE.OLEDB.12.0;" & _
+              "Data Source=" & caminhoArquivo & ";" & _
+              "Mode=ReadWrite;" & _
+              "Extended Properties=""Excel 12.0 Xml;HDR=YES"";"
+    Set Ado_AbrirConexaoExcelEscrita = conn
 End Function
 
 Public Sub Ado_FecharConexao(ByRef conn As Object)
@@ -69,9 +98,7 @@ Public Function Ado_ConsultarRegistros(ByVal conn As Object, ByVal sql As String
     Dim arr As Variant
     Dim nomes() As String
     Dim reg As Object
-    Dim p As Variant
-    Dim valorTexto As String
-    Dim nCampos As Long, tamanho As Long, k As Long
+    Dim nCampos As Long
     Dim i As Long, j As Long
     Dim errNum As Long, errDesc As String
 
@@ -83,17 +110,7 @@ Public Function Ado_ConsultarRegistros(ByVal conn As Object, ByVal sql As String
     cmd.CommandText = sql
     cmd.CommandType = AD_CMD_TEXT
 
-    If Not IsMissing(parametros) Then
-        If IsArray(parametros) Then
-            For Each p In parametros
-                k = k + 1
-                valorTexto = Util_Texto(p)
-                tamanho = Len(valorTexto)
-                If tamanho < 1 Then tamanho = 1
-                cmd.Parameters.Append cmd.CreateParameter("p" & k, AD_VAR_WCHAR, AD_PARAM_INPUT, tamanho, valorTexto)
-            Next p
-        End If
-    End If
+    If Not IsMissing(parametros) Then AnexarParametros cmd, parametros
 
     Set rs = cmd.Execute
     nCampos = rs.Fields.Count
@@ -131,6 +148,68 @@ Falha:
     End If
     On Error GoTo 0
     Err.Raise errNum, "mod_AdoExcel", errDesc & vbCrLf & "SQL: " & sql
+End Function
+
+' ==============================================================================
+' Função: Ado_Executar (spec-011 Module 3; usada pela spec-013)
+' Finalidade: Executar um comando sem retorno de linhas (INSERT, UPDATE,
+'             DELETE, CREATE TABLE) com parâmetros "?" (sempre texto), como
+'             em Ado_ConsultarRegistros.
+' Parâmetros:
+'   - conn: conexão aberta por Ado_AbrirConexaoExcelEscrita
+'   - sql: comando com marcadores "?" na ordem dos parâmetros
+'   - parametros: Array de valores (ou omitido)
+' Retorno: linhas afetadas informadas pelo provedor.
+' ==============================================================================
+Public Function Ado_Executar(ByVal conn As Object, ByVal sql As String, _
+                             Optional ByVal parametros As Variant) As Long
+    Dim cmd As Object
+    Dim afetadas As Variant
+    Dim errNum As Long, errDesc As String
+
+    On Error GoTo Falha
+
+    Set cmd = CreateObject("ADODB.Command")
+    Set cmd.ActiveConnection = conn
+    cmd.CommandText = sql
+    cmd.CommandType = AD_CMD_TEXT
+    If Not IsMissing(parametros) Then AnexarParametros cmd, parametros
+
+    cmd.Execute afetadas, , AD_CMD_TEXT Or AD_EXECUTE_NO_RECORDS
+    Set cmd = Nothing
+    If Not IsEmpty(afetadas) Then Ado_Executar = CLng(afetadas)
+    Exit Function
+
+Falha:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error GoTo 0
+    Err.Raise errNum, "mod_AdoExcel", errDesc & vbCrLf & "SQL: " & sql
+End Function
+
+' Montagem comum dos parâmetros "?" (Ado_ConsultarRegistros e Ado_Executar):
+' cada valor vira texto (adVarWChar), na ordem do Array.
+Private Sub AnexarParametros(ByVal cmd As Object, ByVal parametros As Variant)
+    Dim p As Variant
+    Dim valorTexto As String
+    Dim tamanho As Long, k As Long
+
+    If Not IsArray(parametros) Then Exit Sub
+    For Each p In parametros
+        k = k + 1
+        valorTexto = Util_Texto(p)
+        tamanho = Len(valorTexto)
+        If tamanho < 1 Then tamanho = 1
+        cmd.Parameters.Append cmd.CreateParameter("p" & k, AD_VAR_WCHAR, AD_PARAM_INPUT, tamanho, valorTexto)
+    Next p
+End Sub
+
+Private Function PastaExiste(ByVal pasta As String) As Boolean
+    If Len(pasta) = 0 Then Exit Function
+    On Error Resume Next
+    PastaExiste = ((GetAttr(pasta) And vbDirectory) = vbDirectory)
+    If Err.Number <> 0 Then PastaExiste = False
+    On Error GoTo 0
 End Function
 
 ' ==============================================================================

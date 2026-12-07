@@ -12,8 +12,8 @@ Cada spec declara o hospedeiro no campo `host_file` do cabeçalho (`.agent/specs
 
 | Arquivo | Specs |
 |---|---|
-| `Nano_Cores_CoreEngine.xlsm` | 001, 002, 003, 006, 007, 012, 013 (e 008 até a correção D7 da spec-012) |
-| `Demonstrativo de Precificacao.xlsm` | 004, 005, 009, 010, 011 |
+| `Nano_Cores_CoreEngine.xlsm` | 001, 002, 003, 006, 007, 012, 013 e a geração em lote da 008 |
+| `Demonstrativo de Precificacao.xlsm` | 004, 005, 008 (geração unitária), 009, 010, 011, 014 |
 
 Os módulos de `src/vba/shared/` (por exemplo `mod_AppExecution`, `mod_Config`, `mod_AdoExcel`, `tst_RunAll`) vão para **os dois** arquivos.
 
@@ -23,7 +23,7 @@ Specs que ligam os dois arquivos (por exemplo a 012, em que o Engine cria e gere
 
 1. Use o **Excel do Windows**. ADO/OLEDB e as DLLs da spec-013 não funcionam no Excel do Mac.
 2. Copie o arquivo base para uma pasta de teste:
-   - Engine: `dist/Nano_Cores_CoreEngine.xlsm`
+   - Engine: a cópia de trabalho do `Nano_Cores_CoreEngine.xlsm` (o arquivo em `dist/` está vazio, com 0 bytes; use o do servidor ou o seu de trabalho)
    - Demonstrativo: `assets/templates/@Demonstrativo de precificação.xlsm`
 3. Crie uma pasta `data\` ao lado da cópia. `Config_ResolveDatabaseFile` procura as bases em `ThisWorkbook.Path\data\` (entre outros caminhos).
 4. Gere as bases sintéticas da spec. Os `.xlsx` não vão para o git, então recrie sempre:
@@ -94,6 +94,9 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Engine | `Test_CostEngine_Persistence_SafeZone` | 003 |
 | Demonstrativo | `RunCostPackageContractTests` | 009 |
 | Demonstrativo | `RunCostPackageIntegrationTests` (aceita o caminho da base sintética como argumento) | 009 |
+| Ambos | `RunPriceTablePureContractTests` | 010 |
+| Demonstrativo | `RunPdfCoreContractTests` | 008 |
+| Engine | `RunEngineInfraContractTests` (aceita o caminho da base sintética de log como argumento) | 013 |
 
 Ordem recomendada: contratos (em memória), depois integração (base sintética), depois regressão das specs anteriores do mesmo arquivo. O `RunAllTests` já segue essa ordem.
 
@@ -113,6 +116,47 @@ Abra a spec e percorra cada checkbox de **Critérios de aceite** usando a interf
 1. Se você corrigiu algo direto no Editor VBA durante o teste, **leve a correção de volta para `src/`**. Se não fizer isso, a próxima instalação apaga a correção.
 2. Marque os critérios atendidos na spec.
 3. Faça o commit.
+
+---
+
+## Etapa 1 da implementação (specs 010, 008 e 013): roteiro de 2026-11-28
+
+Código das fundações, ainda não testado no Windows. Rode nas duas cópias de teste, seguindo os passos 2 a 5.
+
+**Gere a base sintética do log** (spec-013):
+
+```bash
+python3 tests/fixtures/gen_mock_log.py
+```
+
+**Demonstrativo de teste:**
+- Reimporte, por terem sido alterados: `src/vba/shared/common/mod_Config.bas`, `src/vba/shared/data/mod_AdoExcel.bas` e `src/vba/shared/tests/tst_RunAll.bas`.
+- Importe, por serem novos:
+  - spec-010: `src/vba/reports/domain/mod_PriceTable_Regioes.bas`, `src/vba/reports/services/mod_PriceTable_ParamService.bas` e `src/vba/reports/services/tst_PriceTable_UiContractTests.bas`;
+  - spec-008: `src/vba/shared/pdf/mod_Pdf_Fontes.bas`, `src/vba/shared/pdf/cls_PdfDocumento.cls` e `src/vba/reports/services/tst_PriceList_ContractTests.bas`.
+- Rode `RunAllTests`. Os testes da spec-009 continuam lá e verificam que a reorganização do `mod_AdoExcel` não quebrou a leitura das bases.
+
+**Engine de teste:**
+- **Antes de importar:** Ferramentas > Referências > marque **Microsoft Scripting Runtime**. Sem ela, o `JsonConverter` não compila.
+- Reimporte `mod_Config.bas`, `mod_AdoExcel.bas` e `tst_RunAll.bas`.
+- Importe os três módulos da spec-010 listados acima, que também são usados no Engine.
+- Importe os da spec-013:
+  - `src/vba/shared/lib/JsonConverter.bas`;
+  - `src/vba/shared/dto/mod_Dto_Envelope.bas` e `src/vba/shared/dto/mod_Dto_Catalogo.bas`;
+  - `src/vba/engine/services/mod_Engine_Despachante.bas`, `src/vba/engine/services/mod_Engine_SetupInfra.bas` e `src/vba/engine/services/tst_Engine_InfraContractTests.bas`;
+  - `src/vba/engine/data/mod_Engine_Log.bas`.
+- Rode `RunAllTests`. Para apontar a base sintética do log: `RunEngineInfraContractTests "<caminho>\mock_Cerulean_DB_Log.xlsx"`.
+
+**Confira também, porque só o Windows mostra:**
+- **spec-008:**
+  - os PDFs temporários do teste, gravados em `%TEMP%\NanoCores_tst_Pdf` durante a execução, abrem sem aviso no Edge e no Acrobat;
+  - os erros 1031 (arquivo bloqueado) e 1032 (pasta inexistente) aparecem como esperado.
+- **spec-013:**
+  - o ACE cria um `.xlsx` novo com `CREATE TABLE`;
+  - a conexão de escrita com `Mode=ReadWrite` é aceita;
+  - o tempo do Critério 13.
+
+Ao terminar, mande o resumo do `RunAllTests` de cada arquivo, ou as linhas `[FAIL]` e o ponto em que a compilação parou, se parar.
 
 ---
 

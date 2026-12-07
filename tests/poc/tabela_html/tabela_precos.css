@@ -1,0 +1,156 @@
+/* ==========================================================================
+   Tabela de Preços (prova de conceito da spec-008 em HTML + CSS)
+   Fonte única do visual: o VBA (mod_Poc_TabelaHtml) e o gerador de amostra
+   (gen_amostra_html.py) embutem este arquivo dentro do <style> do HTML.
+   O texto do rodapé à esquerda depende do regime e é acrescentado pelo
+   gerador numa regra @page própria.
+   ========================================================================== */
+
+/* ---------- Página ---------- */
+@page {
+  size: A4 portrait;
+  margin: 14mm 12mm 16mm 12mm;
+
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 7.5pt;
+    color: #5b6b7c;
+  }
+}
+
+:root {
+  --ceruleo: #144272;          /* RGB(20, 66, 114), identidade Nano Cores */
+  --ceruleo-claro: #e8eef5;
+  --linha: #dfe5ec;
+  --zebra: #f6f8fb;
+  --texto: #1d2733;
+  --texto-suave: #5b6b7c;
+}
+
+html {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 8pt;
+  color: var(--texto);
+}
+
+/* ---------- Cabeçalho da página 1 (layout provisório, Q-01) ---------- */
+.cabecalho {
+  border-bottom: 2px solid var(--ceruleo);
+  padding-bottom: 4mm;
+  margin-bottom: 5mm;
+}
+
+.cabecalho .titulo {
+  font-size: 16pt;
+  font-weight: 700;
+  color: var(--ceruleo);
+  letter-spacing: 0.01em;
+}
+
+.cabecalho .tabela-nome {
+  font-size: 11pt;
+  font-weight: 600;
+  margin-top: 1mm;
+}
+
+.cabecalho .dados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2mm 9mm;
+  margin: 3mm 0 0 0;
+}
+
+.cabecalho .dados div { min-width: 22mm; }
+
+.cabecalho dt {
+  font-size: 6.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-suave);
+}
+
+.cabecalho dd {
+  margin: 0.5mm 0 0 0;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+
+/* ---------- Blocos de grupo ---------- */
+section.grupo {
+  break-inside: avoid;          /* regra: um bloco não começa no fim de uma página */
+  margin-top: 4.5mm;            /* "linha vazia" entre blocos */
+}
+
+section.grupo:first-of-type { margin-top: 0; }
+
+/* Bloco maior que uma página (o gerador marca class="longo"):
+   - continua no espaço que sobra da página, em vez de deixar a página quase vazia;
+   - as 3 primeiras e as 3 últimas linhas ficam em <tbody> próprios que não se
+     dividem, então nenhum pedaço do bloco fica com menos de 3 linhas.
+   Para obrigar o bloco longo a começar numa página nova, troque a regra abaixo
+   por: section.grupo.longo { break-before: page; break-inside: auto; } */
+section.grupo.longo { break-inside: auto; }
+tbody.inicio, tbody.fim { break-inside: avoid; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+thead { display: table-header-group; }   /* rótulo e colunas repetem em cada página */
+tr { break-inside: avoid; }
+
+col.c-cod   { width: 7.5%; }
+col.c-desc  { width: 37%; }
+col.c-qtd   { width: 6%; }
+col.c-base  { width: 9.5%; }
+col.c-ipi   { width: 5.5%; }
+col.c-st    { width: 7%; }
+col.c-final { width: 9.5%; }
+col.c-unit  { width: 9.5%; }
+col.c-ncm   { width: 8.5%; }
+
+th.rotulo-grupo {
+  text-align: left;
+  background: var(--ceruleo);
+  color: #ffffff;
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1.6mm 2mm;
+}
+
+tr.colunas th {
+  background: var(--ceruleo-claro);
+  color: #22384f;
+  font-size: 6.8pt;
+  font-weight: 600;
+  line-height: 1.15;
+  padding: 1.2mm 1.5mm;
+  border-bottom: 1px solid #b9c8d8;
+  text-align: right;
+  vertical-align: bottom;
+}
+
+td {
+  padding: 1mm 1.5mm;
+  border-bottom: 0.5px solid var(--linha);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+
+tr.par td { background: var(--zebra); }   /* zebra marcada pelo gerador: atravessa os <tbody> */
+
+tr.colunas th.txt, td.txt { text-align: left; }
+tr.colunas th.ctr, td.ctr { text-align: center; }
+
+td.vazio { color: #9aa7b4; }
