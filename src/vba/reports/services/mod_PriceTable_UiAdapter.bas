@@ -1,0 +1,796 @@
+Attribute VB_Name = "mod_PriceTable_UiAdapter"
+' ==============================================================================
+' Módulo: mod_PriceTable_UiAdapter
+' Camada: Excel Adapter (Tabela de Preços) - NÃO vai para a DLL  [spec-010, Module 2]
+' Finalidade: Ligar a planilha, os nomes definidos e os formulários às regras
+'             puras da identificação da precificação:
+'   - Pricing_SalvarPrecificacao      : macro do botão Salvar Precificação
+'   - PriceTable_EditarIdentificacao  : macro do clique na caixa da coluna A
+'   - PriceTable_AbrirGeracao         : botão "Gerar Tabela de Preços" do painel
+'   - PriceTable_SolicitarIdentificacao : frmSalvarPrecificacao + gravação +
+'                                       caixa + salvamento da spec-011 (3.1)
+'   - PriceTable_SincronizarCaixaIdentificacao : caixa em A1:A8 (RF-05 a RF-07)
+'   - PriceTable_EstadoIdentificacao  : identificada / herdada / ausente (RF-03)
+'   - PriceTable_TentarRecuperarIdentificacao : último .csv (spec-011, RF-13)
+'   - PriceTable_DefinirIdentificacao : gravação sem formulário (Engine, RF-18)
+'   - PriceTable_Obter*               : leitura dos nomes definidos cfg_*
+' Fora deste lote (spec-010, Steps 6 e 8): PriceTable_AoAbrirDemonstrativo
+'   (Workbook_Open, RF-13/RF-14/RF-17), PriceTable_NovaRevisao e
+'   PriceTable_AntesDeSalvar (RF-19).
+' Integrações (specs 011 e 008): chamadas por Application.Run, qualificadas
+'   pelo nome deste arquivo, para o projeto compilar e funcionar antes delas
+'   existirem (Critério 7) e para nunca rodar a macro de outro demonstrativo
+'   aberto ao mesmo tempo.
+' Dependências: mod_PriceTable_ParamService, mod_PriceTable_Regioes,
+'   mod_PricingSchema (ABA_PARAMETROS, CELULA_UF), clsListState (localiza a
+'   aba da CfPcfic), formulários frmSalvarPrecificacao e
+'   frmSelecionarPrecificacao (abertos por nome, late binding).
+' Faixa de erros: 1200-1249 (spec-010).
+' Encoding: strings funcionais em ASCII; acentos via ChrW (encoding-rules).
+' ==============================================================================
+
+Option Explicit
+
+' ---- Macros e formas (Module 2) ---------------------------------------------
+Public Const MACRO_SALVAR_PRECIFICACAO As String = "Pricing_SalvarPrecificacao"
+Public Const MACRO_EDITAR_IDENTIFICACAO As String = "PriceTable_EditarIdentificacao"
+Public Const MACRO_GERAR_TABELA As String = "PriceTable_AbrirGeracao"
+Public Const MACRO_NOVA_REVISAO As String = "PriceTable_NovaRevisao"
+Public Const FORMA_IDENTIFICACAO As String = "caixaIdentificacaoPrecificacao"
+Public Const FORMA_SALVAR_PRECIFICACAO As String = "botaoSalvarPrecificacao"
+Public Const FORMA_NOVA_REVISAO As String = "botaoNovaRevisao"
+
+' ---- Nomes definidos (Input Contract 01) -------------------------------------
+Public Const NOME_CFG_NOME As String = "cfg_NomeTabelaPrecos"
+Public Const NOME_CFG_NUMERO As String = "cfg_NumeroTabelaPrecos"
+Public Const NOME_CFG_FRETE As String = "cfg_TipoFreteTabela"
+Public Const NOME_CFG_ORIGEM As String = "cfg_OrigemIdentificacao"
+Public Const NOME_CFG_COTACAO As String = "cfg_CotacaoDolarTabela"
+
+' ---- Estado da identificação (RF-03) -----------------------------------------
+Public Const ID_AUSENTE As Long = 0
+Public Const ID_IDENTIFICADA As Long = 1
+Public Const ID_HERDADA As Long = 2
+
+' ---- Erros (faixa 1200-1249) -------------------------------------------------
+Public Const ERR_ESTRUTURA_PROTEGIDA As Long = vbObjectError + 1201
+Public Const ERR_ABA_PRECIFICACAO As Long = vbObjectError + 1202
+
+' ---- Integrações ---------------------------------------------------------------
+Private Const RUN_SALVAR As String = "PriceTable_SalvarInstantaneo"        ' spec-011
+Private Const RUN_LISTAR As String = "PriceTable_ListarPrecificacoes"      ' spec-011
+Private Const RUN_RECUPERAR As String = "PriceTable_RecuperarIdentificacao" ' spec-011
+Private Const RUN_GERAR As String = "PriceTable_GerarTabela"               ' spec-008
+Private Const SPEC_CSV As String = "spec-011"
+Private Const SPEC_PDF As String = "spec-008"
+Private Const ERR_RUN_FALHOU As Long = 1004                ' Application.Run: macro inexistente
+
+' ---- Formulários (abertos por nome) --------------------------------------------
+Private Const FORM_SALVAR As String = "frmSalvarPrecificacao"
+Private Const FORM_SELECIONAR As String = "frmSelecionarPrecificacao"
+
+' ---- Formatação da caixa (RF-06) -----------------------------------------------
+Private Const COR_CERULEO As Long = 7488020                ' RGB(20, 66, 114)
+Private Const COR_TEXTO_CAIXA As Long = 16777215           ' RGB(255, 255, 255)
+Private Const FONTE_CAIXA As String = "Aptos"
+Private Const TAMANHO_FONTE_CAIXA As Single = 14
+Private Const AREA_CAIXA As String = "A1:A8"
+
+' ---- Estado de módulo ----------------------------------------------------------
+Private mPermitirSalvarComo As Boolean          ' RF-19 (Step 8; reservado)
+Private m_ModoTeste As Boolean                  ' testes: sem MsgBox
+Private m_UltimaMensagem As String              ' testes: última mensagem
+Private m_IntegracaoOk As Boolean               ' resultado da última integração
+Private m_DependenciaAvisada As String          ' spec ausente já avisada nesta ação
+
+' ==============================================================================
+' MACROS DOS BOTÕES
+' ==============================================================================
+
+' Botão Salvar Precificação (RF-01) e clique na caixa (RF-08): mesmo fluxo.
+Public Sub Pricing_SalvarPrecificacao()
+    m_DependenciaAvisada = vbNullString
+    Call PriceTable_SolicitarIdentificacao
+End Sub
+
+Public Sub PriceTable_EditarIdentificacao()
+    m_DependenciaAvisada = vbNullString
+    Call PriceTable_SolicitarIdentificacao
+End Sub
+
+' ==============================================================================
+' Procedimento: PriceTable_AbrirGeracao (pipeline 3.3)
+' Finalidade: Botão "Gerar Tabela de Preços" do painel Opções. Garante a
+'             identificação (RF-10, RF-14), lista as precificações salvas
+'             (spec-011) e entrega a escolhida ao gerador (spec-008).
+' ==============================================================================
+Public Sub PriceTable_AbrirGeracao()
+    Dim estado As Long
+    Dim derivacao As Object
+    Dim nomeRec As String, numeroRec As String, freteRec As String
+    Dim cotacaoRec As Double
+    Dim lista As Variant
+    Dim frm As Object
+    Dim arquivo As String
+    Dim condicao As String
+    Dim dataPublicacao As Date
+
+    m_DependenciaAvisada = vbNullString
+    estado = PriceTable_EstadoIdentificacao()
+
+    Select Case estado
+        Case ID_AUSENTE
+            ' RF-13: a recuperação só roda sem nome e sem número gravados
+            If Len(PriceTable_ObterNomeTabela()) = 0 And Len(PriceTable_ObterNumeroTabela()) = 0 Then
+                Call PriceTable_TentarRecuperarIdentificacao(nomeRec, numeroRec, freteRec, cotacaoRec)
+            End If
+            Mostrar "Antes de gerar a tabela de pre" & ChrW(231) & "os, salve a precifica" & ChrW(231) & ChrW(227) & _
+                    "o informando o nome e o n" & ChrW(250) & "mero da tabela.", vbInformation
+            If Not PriceTable_SolicitarIdentificacao(nomeRec, numeroRec, freteRec, cotacaoRec) Then Exit Sub
+
+        Case ID_HERDADA
+            Set derivacao = DerivacaoAtual()
+            Mostrar "Este demonstrativo veio de outra pasta de tabela. Confirme o nome e o n" & ChrW(250) & _
+                    "mero da tabela antes de gerar.", vbExclamation
+            If Not PriceTable_SolicitarIdentificacao(CStr(derivacao("nome")), CStr(derivacao("numero"))) Then Exit Sub
+    End Select
+
+    ' Lista das precificações salvas (spec-011, Integration Contract 02)
+    lista = ExecutarIntegracao(RUN_LISTAR, SPEC_CSV)
+    If Not m_IntegracaoOk Then Exit Sub
+
+    Set frm = AbrirFormulario(FORM_SELECIONAR)
+    If frm Is Nothing Then Exit Sub
+
+    frm.Carregar lista, PriceTable_ObterNomeTabela(), PriceTable_ObterNumeroTabela()
+    frm.Show vbModal
+    arquivo = frm.ArquivoEscolhido
+    If Len(arquivo) > 0 Then
+        condicao = frm.CondicaoPagamento
+        dataPublicacao = frm.DataPublicacao
+    End If
+    Unload frm
+    Set frm = Nothing
+
+    If Len(arquivo) = 0 Then Exit Sub
+
+    ' Geração (spec-008, Integration Contract 03): a spec-008 mostra as próprias
+    ' mensagens; aqui só a macro inexistente é tratada.
+    Call ExecutarIntegracao(RUN_GERAR, SPEC_PDF, arquivo, condicao, dataPublicacao)
+End Sub
+
+' ==============================================================================
+' Função: PriceTable_SolicitarIdentificacao (pipeline 3.1)
+' Finalidade: Abrir o frmSalvarPrecificacao, gravar a identificação confirmada
+'             (RF-03), sincronizar a caixa (RF-05/RF-07) e acionar o salvamento
+'             da spec-011 (RF-04).
+' Parâmetros (opcionais): valores sugeridos pela recuperação (RF-13) ou pela
+'   derivação na herança (RF-14). Cada campo vazio cai na identificação
+'   gravada e, depois, na derivação do arquivo e da pasta (RF-15). O frete não
+'   tem derivação: sem sugestão nem valor gravado, começa sem seleção.
+'   cotacaoSugerida (acréscimo ao Module 2): cotação recuperada (RF-13/RF-20).
+' Retorno: False se o usuário cancelou ou se a gravação falhou; True quando a
+'          identificação foi gravada, mesmo que o salvamento da spec-011 falhe
+'          ou ainda não esteja instalado (RF-04).
+' ==============================================================================
+Public Function PriceTable_SolicitarIdentificacao(Optional ByVal nomeSugerido As String = vbNullString, _
+                                                  Optional ByVal numeroSugerido As String = vbNullString, _
+                                                  Optional ByVal freteSugerido As String = vbNullString, _
+                                                  Optional ByVal cotacaoSugerida As Double = 0) As Boolean
+    Dim derivacao As Object
+    Dim nome As String, numero As String, frete As String
+    Dim cotacao As Double
+    Dim frm As Object
+    Dim estadoExcel As Variant
+    Dim errNum As Long, errDesc As String
+    Dim resultado As Variant
+
+    ' 1. Identificação atual, derivação e estado de destino
+    Set derivacao = DerivacaoAtual()
+
+    ' 2. Valores iniciais, campo a campo: sugerido > gravado > derivado
+    nome = PrimeiroNaoVazio(nomeSugerido, PriceTable_ObterNomeTabela(), CStr(derivacao("nome")))
+    numero = PrimeiroNaoVazio(numeroSugerido, PriceTable_ObterNumeroTabela(), CStr(derivacao("numero")))
+    frete = PrimeiroNaoVazio(FreteNormalizado(freteSugerido), PriceTable_ObterTipoFrete(), vbNullString)
+    cotacao = cotacaoSugerida
+    If cotacao <= 0 Then cotacao = PriceTable_ObterCotacaoDolar()
+
+    Set frm = AbrirFormulario(FORM_SALVAR)
+    If frm Is Nothing Then Exit Function
+
+    frm.Carregar nome, numero, frete, derivacao, EstadoDestino(), cotacao
+    frm.Show vbModal
+
+    ' 3. Cancelado: nada muda
+    If Not frm.Confirmado Then
+        Unload frm
+        Exit Function
+    End If
+    nome = frm.NomeTabela
+    numero = frm.NumeroTabela
+    frete = frm.TipoFrete
+    cotacao = frm.CotacaoDolar
+    Unload frm
+    Set frm = Nothing
+
+    ' 4 a 7. Grava os nomes definidos e a caixa, com a tela congelada
+    estadoExcel = CapturarEstadoExcel()
+    On Error GoTo FalhaGravacao
+    Application.ScreenUpdating = False
+    Call GravarIdentificacao(nome, numero, frete, cotacao, True)
+    Call PriceTable_SincronizarCaixaIdentificacao(nome, numero, frete, False)
+    Call RestaurarEstadoExcel(estadoExcel)
+    On Error GoTo 0
+
+    ' 8. Salvamento do instantâneo (spec-011, Integration Contract 01)
+    resultado = ExecutarIntegracao(RUN_SALVAR, SPEC_CSV, nome, numero, frete, cotacao)
+    If m_IntegracaoOk Then
+        Mostrar "Precifica" & ChrW(231) & ChrW(227) & "o salva: " & NomeDoArquivo(CStr(resultado)), vbInformation
+    End If
+
+    ' 9. A identificação vale mesmo sem o .csv
+    PriceTable_SolicitarIdentificacao = True
+    Exit Function
+
+FalhaGravacao:
+    errNum = Err.Number
+    errDesc = Err.Description
+    Call RestaurarEstadoExcel(estadoExcel)
+    Mostrar "N" & ChrW(227) & "o foi poss" & ChrW(237) & "vel salvar a identifica" & ChrW(231) & ChrW(227) & _
+            "o da precifica" & ChrW(231) & ChrW(227) & "o." & vbCrLf & vbCrLf & _
+            "Erro " & ErroLegivel(errNum) & ": " & errDesc, vbCritical
+End Function
+
+' ==============================================================================
+' Função: PriceTable_DefinirIdentificacao (RF-18, Integration Contract 05)
+' Finalidade: Gravar a identificação sem formulário (usada pelo Engine ao criar
+'             o demonstrativo, spec-012). Não chama a spec-011 nem salva o
+'             arquivo. Erros de gravação sobem para quem chamou.
+' Retorno: False (sem gravar nada) para identificação inválida ou cotação
+'          negativa; True quando gravou. Cotação 0 = não informada: a gravada
+'          continua como está.
+' ==============================================================================
+Public Function PriceTable_DefinirIdentificacao(ByVal nome As String, ByVal numero As String, ByVal tipoFrete As String, _
+                                                Optional ByVal cotacaoDolar As Double = 0) As Boolean
+    Dim estadoExcel As Variant
+    Dim errNum As Long, errDesc As String, errSrc As String
+
+    If Not PriceTable_IdentificacaoValida(nome, numero, tipoFrete) Then Exit Function
+    If cotacaoDolar < 0 Then Exit Function
+
+    nome = Trim$(nome)
+    numero = Trim$(numero)
+
+    estadoExcel = CapturarEstadoExcel()
+    On Error GoTo Falha
+    Application.ScreenUpdating = False
+    Call GravarIdentificacao(nome, numero, tipoFrete, cotacaoDolar, (cotacaoDolar > 0))
+    Call PriceTable_SincronizarCaixaIdentificacao(nome, numero, tipoFrete, False)
+    Call RestaurarEstadoExcel(estadoExcel)
+
+    PriceTable_DefinirIdentificacao = True
+    Exit Function
+
+Falha:
+    errNum = Err.Number: errDesc = Err.Description: errSrc = Err.Source
+    Call RestaurarEstadoExcel(estadoExcel)
+    Err.Raise errNum, errSrc, errDesc
+End Function
+
+' ==============================================================================
+' Procedimento: PriceTable_SincronizarCaixaIdentificacao (pipeline 3.2)
+' Finalidade: Criar ou atualizar a caixa caixaIdentificacaoPrecificacao sobre
+'             A1:A8 da aba da CfPcfic, com o texto do RF-05 e a formatação do
+'             RF-06. A forma existente é reaproveitada (nunca duplica) e a
+'             formatação é reaplicada para desfazer mudanças manuais.
+'             A aba protegida é desprotegida durante a operação e protegida de
+'             novo no fim, inclusive em erro.
+' Erro: ERR_ABA_PRECIFICACAO se a tabela CfPcfic não for encontrada.
+' ==============================================================================
+Public Sub PriceTable_SincronizarCaixaIdentificacao(ByVal nome As String, ByVal numero As String, ByVal tipoFrete As String, _
+                                                    Optional ByVal herdada As Boolean = False)
+    Dim ws As Worksheet
+    Dim shp As Shape
+    Dim area As Range
+    Dim l As Double, t As Double, w As Double, h As Double
+    Dim uf As String, estado As String
+    Dim revisao As String
+    Dim cotacao As Double
+    Dim protecao As Variant
+    Dim colunaOculta As Boolean
+    Dim errNum As Long, errDesc As String, errSrc As String
+
+    Set ws = AbaPrecificacao()
+    If ws Is Nothing Then
+        Err.Raise ERR_ABA_PRECIFICACAO, "PriceTable_SincronizarCaixaIdentificacao", _
+                  "Tabela " & TABELA_PRECIFICACAO & " n" & ChrW(227) & "o encontrada neste arquivo."
+    End If
+
+    ' Texto: UF pela faixa, revisão do arquivo atual, cotação só em Exportações
+    Call PriceTable_RegiaoDoNumero(numero, uf, estado)
+    revisao = CStr(DerivacaoAtual()("revisao"))
+    If PriceTable_EhExportacao(numero) Then cotacao = PriceTable_ObterCotacaoDolar()
+
+    protecao = PriceTable_DesprotegerAba(ws)
+    On Error GoTo Falha
+
+    ' Geometria de A1:A8. Com a coluna A oculta, ela é reexibida durante a
+    ' operação: a forma fica ancorada na largura real da coluna e, com
+    ' xlMoveAndSize, some quando a coluna volta a ser ocultada (Critério 4).
+    colunaOculta = ws.Columns(1).Hidden
+    If colunaOculta Then ws.Columns(1).Hidden = False
+    Set area = ws.Range(AREA_CAIXA)
+    l = area.Cells(1, 1).Left
+    t = area.Cells(1, 1).Top
+    w = area.Cells(1, 1).Width
+    h = area.Height
+
+    Set shp = LocalizarForma(ws, FORMA_IDENTIFICACAO)
+    If shp Is Nothing Then
+        ' Tamanho mínimo de 1 pt (linhas ocultas); a geometria exata vem abaixo
+        Set shp = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, l, t, MaiorQue1(w), MaiorQue1(h))
+        shp.Name = FORMA_IDENTIFICACAO
+    End If
+
+    shp.TextFrame2.TextRange.Text = PriceTable_TextoIdentificacao(nome, numero, uf, tipoFrete, revisao, herdada, cotacao)
+    Call AplicarFormatacaoCaixa(shp)
+    shp.Left = l
+    shp.Top = t
+    shp.Width = w
+    shp.Height = h
+    shp.AlternativeText = "Identifica" & ChrW(231) & ChrW(227) & "o da precifica" & ChrW(231) & ChrW(227) & "o: " & _
+                          Trim$(nome) & " n" & ChrW(186) & " " & Trim$(numero)
+
+    If colunaOculta Then ws.Columns(1).Hidden = True
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+    Exit Sub
+
+Falha:
+    errNum = Err.Number: errDesc = Err.Description: errSrc = Err.Source
+    On Error Resume Next
+    If colunaOculta Then ws.Columns(1).Hidden = True
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+    On Error GoTo 0
+    Err.Raise errNum, errSrc, errDesc
+End Sub
+
+' ==============================================================================
+' Função: PriceTable_EstadoIdentificacao (RF-03)
+' Retorno: ID_IDENTIFICADA (nome, número e frete gravados, origem na pasta
+'          atual), ID_HERDADA (gravados, origem em outra pasta ou ausente) ou
+'          ID_AUSENTE (nome, número ou frete vazios). Nunca gera erro.
+' ==============================================================================
+Public Function PriceTable_EstadoIdentificacao() As Long
+    If Len(PriceTable_ObterNomeTabela()) = 0 Or Len(PriceTable_ObterNumeroTabela()) = 0 Or _
+       Len(PriceTable_ObterTipoFrete()) = 0 Then
+        PriceTable_EstadoIdentificacao = ID_AUSENTE
+    ElseIf PriceTable_MesmaPasta(LerNomeDefinido(NOME_CFG_ORIGEM), ThisWorkbook.FullName, Application.PathSeparator) Then
+        PriceTable_EstadoIdentificacao = ID_IDENTIFICADA
+    Else
+        PriceTable_EstadoIdentificacao = ID_HERDADA
+    End If
+End Function
+
+Public Function PriceTable_PrecificacaoIdentificada() As Boolean
+    PriceTable_PrecificacaoIdentificada = (PriceTable_EstadoIdentificacao() = ID_IDENTIFICADA)
+End Function
+
+' ==============================================================================
+' Função: PriceTable_TentarRecuperarIdentificacao (RF-13, Integration Contract 04)
+' Finalidade: Pedir à spec-011 a identificação do .csv mais recente deste
+'             demonstrativo. Macro inexistente ou qualquer erro equivale a
+'             "nada recuperado", em silêncio.
+' Parâmetros: saídas nome, número, tipo de frete e (acréscimo ao Module 2,
+'             RF-13/RF-20) cotação do dólar; 0 quando ausente.
+' Retorno: True quando recuperou nome ou número.
+' ==============================================================================
+Public Function PriceTable_TentarRecuperarIdentificacao(ByRef outNome As String, ByRef outNumero As String, _
+                                                        ByRef outTipoFrete As String, _
+                                                        Optional ByRef outCotacao As Double) As Boolean
+    Dim r As Variant
+    Dim base As Long
+
+    outNome = vbNullString
+    outNumero = vbNullString
+    outTipoFrete = vbNullString
+    outCotacao = 0
+
+    On Error Resume Next
+    r = RodarNoArquivo(RUN_RECUPERAR, Array())
+    If Err.Number <> 0 Then
+        Err.Clear
+        Exit Function
+    End If
+    If Not IsArray(r) Then Exit Function
+    base = LBound(r)
+    If UBound(r) - base < 1 Then Exit Function
+
+    outNome = Trim$(Util_Texto(r(base)))
+    outNumero = Trim$(Util_Texto(r(base + 1)))
+    If UBound(r) - base >= 3 Then outTipoFrete = FreteNormalizado(Util_Texto(r(base + 3)))
+    If UBound(r) - base >= 4 Then outCotacao = Util_ToDouble(r(base + 4))
+    If outCotacao < 0 Then outCotacao = 0
+    On Error GoTo 0
+
+    PriceTable_TentarRecuperarIdentificacao = (Len(outNome) > 0 Or Len(outNumero) > 0)
+End Function
+
+' ==============================================================================
+' Leitura dos nomes definidos (Input Contract 01). Nunca geram erro.
+' ==============================================================================
+Public Function PriceTable_ObterNomeTabela() As String
+    PriceTable_ObterNomeTabela = Trim$(LerNomeDefinido(NOME_CFG_NOME))
+End Function
+
+Public Function PriceTable_ObterNumeroTabela() As String
+    PriceTable_ObterNumeroTabela = Trim$(LerNomeDefinido(NOME_CFG_NUMERO))
+End Function
+
+' "CIF" ou "FOB"; qualquer outro valor equivale a vazio.
+Public Function PriceTable_ObterTipoFrete() As String
+    PriceTable_ObterTipoFrete = FreteNormalizado(LerNomeDefinido(NOME_CFG_FRETE))
+End Function
+
+' Cotação gravada como número invariante ("5.15"); 0 quando ausente ou <= 0.
+Public Function PriceTable_ObterCotacaoDolar() As Double
+    Dim v As Double
+    v = Val(Trim$(LerNomeDefinido(NOME_CFG_COTACAO)))
+    If v > 0 Then PriceTable_ObterCotacaoDolar = v
+End Function
+
+' ==============================================================================
+' Proteção da aba (usada também por mod_PricingSetup)
+' PriceTable_DesprotegerAba devolve o estado da proteção para
+' PriceTable_RestaurarProtecaoAba. A aba volta protegida com senha vazia, as
+' mesmas permissões e UserInterfaceOnly ligado (as macros do arquivo continuam
+' podendo escrever na aba depois da operação).
+' ==============================================================================
+Public Function PriceTable_DesprotegerAba(ByVal ws As Worksheet) As Variant
+    Dim estado As Variant
+
+    estado = Array(False)
+    If ws Is Nothing Then
+        PriceTable_DesprotegerAba = estado
+        Exit Function
+    End If
+
+    If ws.ProtectContents Or ws.ProtectDrawingObjects Or ws.ProtectScenarios Then
+        With ws.Protection
+            estado = Array(True, ws.ProtectDrawingObjects, ws.ProtectContents, ws.ProtectScenarios, _
+                           .AllowFormattingCells, .AllowFormattingColumns, .AllowFormattingRows, _
+                           .AllowInsertingColumns, .AllowInsertingRows, .AllowInsertingHyperlinks, _
+                           .AllowDeletingColumns, .AllowDeletingRows, .AllowSorting, .AllowFiltering, _
+                           .AllowUsingPivotTables)
+        End With
+        ws.Unprotect Password:=vbNullString
+    End If
+    PriceTable_DesprotegerAba = estado
+End Function
+
+Public Sub PriceTable_RestaurarProtecaoAba(ByVal ws As Worksheet, ByVal estado As Variant)
+    If ws Is Nothing Then Exit Sub
+    If Not IsArray(estado) Then Exit Sub
+    If Not CBool(estado(0)) Then Exit Sub
+
+    ws.Protect Password:=vbNullString, DrawingObjects:=estado(1), Contents:=estado(2), Scenarios:=estado(3), _
+               UserInterfaceOnly:=True, _
+               AllowFormattingCells:=estado(4), AllowFormattingColumns:=estado(5), AllowFormattingRows:=estado(6), _
+               AllowInsertingColumns:=estado(7), AllowInsertingRows:=estado(8), AllowInsertingHyperlinks:=estado(9), _
+               AllowDeletingColumns:=estado(10), AllowDeletingRows:=estado(11), AllowSorting:=estado(12), _
+               AllowFiltering:=estado(13), AllowUsingPivotTables:=estado(14)
+End Sub
+
+' ==============================================================================
+' Ganchos de teste (uso exclusivo de tst_PriceTable_UiContractTests): com o
+' modo de teste ligado, as mensagens não abrem MsgBox e ficam guardadas.
+' ==============================================================================
+Public Sub PriceTable_DefinirModoTeste(ByVal ativo As Boolean)
+    m_ModoTeste = ativo
+    m_UltimaMensagem = vbNullString
+    m_DependenciaAvisada = vbNullString
+End Sub
+
+Public Function PriceTable_UltimaMensagem() As String
+    PriceTable_UltimaMensagem = m_UltimaMensagem
+End Function
+
+' Integration Contract 01 a 03 com a mensagem do Critério 7 (exposto para os
+' testes do Critério 7; o fluxo normal usa ExecutarIntegracao).
+Public Function PriceTable_ExecutarIntegracaoTeste(ByVal macro As String, ByVal specDona As String, _
+                                                   ByRef outOk As Boolean) As Variant
+    m_DependenciaAvisada = vbNullString
+    PriceTable_ExecutarIntegracaoTeste = ExecutarIntegracao(macro, specDona)
+    outOk = m_IntegracaoOk
+End Function
+
+' ==============================================================================
+' AUXILIARES PRIVADOS
+' ==============================================================================
+
+' Grava nome, número, frete e origem (RF-03). A cotação é gravada quando
+' gravarCotacao = True: o valor em Exportações e "" fora delas (o campo é
+' descartado, RF-20).
+Private Sub GravarIdentificacao(ByVal nome As String, ByVal numero As String, ByVal tipoFrete As String, _
+                                ByVal cotacao As Double, ByVal gravarCotacao As Boolean)
+    If ThisWorkbook.ProtectStructure Then
+        Err.Raise ERR_ESTRUTURA_PROTEGIDA, "GravarIdentificacao", _
+                  "Desproteja a estrutura da pasta de trabalho para salvar a identifica" & ChrW(231) & ChrW(227) & "o."
+    End If
+
+    Call GravarNomeDefinido(NOME_CFG_NOME, Trim$(nome))
+    Call GravarNomeDefinido(NOME_CFG_NUMERO, Trim$(numero))
+    Call GravarNomeDefinido(NOME_CFG_FRETE, FreteNormalizado(tipoFrete))
+    Call GravarNomeDefinido(NOME_CFG_ORIGEM, ThisWorkbook.FullName)
+
+    If gravarCotacao Then
+        If PriceTable_EhExportacao(numero) And cotacao > 0 Then
+            Call GravarNomeDefinido(NOME_CFG_COTACAO, NumeroInvariante(cotacao))
+        Else
+            Call GravarNomeDefinido(NOME_CFG_COTACAO, vbNullString)
+        End If
+    End If
+End Sub
+
+' Output Contract 01: texto literal dentro do nome, oculto. Textos acima de
+' 250 caracteres são gravados em partes unidas por & (limite de 255 caracteres
+' por constante de texto numa fórmula).
+Private Sub GravarNomeDefinido(ByVal nomeDefinido As String, ByVal valor As String)
+    Dim formula As String
+    Dim resto As String
+    Dim parte As String
+
+    resto = valor
+    Do
+        parte = Left$(resto, 250)
+        resto = Mid$(resto, Len(parte) + 1)
+        If Len(formula) > 0 Then formula = formula & "&"
+        formula = formula & """" & Replace(parte, """", """""") & """"
+    Loop While Len(resto) > 0
+
+    ThisWorkbook.Names.Add Name:=nomeDefinido, RefersTo:="=" & formula, Visible:=False
+End Sub
+
+' Input Contract 01: lê o texto de um nome definido gravado por
+' GravarNomeDefinido (ou por SalvarPacoteCustosAtivo, mesmo formato). Nome
+' inexistente ou com fórmula que não seja texto literal devolve "".
+Private Function LerNomeDefinido(ByVal nomeDefinido As String) As String
+    Dim nm As Name
+    Dim f As String
+
+    On Error Resume Next
+    Set nm = ThisWorkbook.Names(nomeDefinido)
+    If nm Is Nothing Then Exit Function
+    f = nm.RefersTo
+    On Error GoTo 0
+
+    LerNomeDefinido = TextoDaFormula(f)
+End Function
+
+' Interpreta ="abc" ou ="ab"&"c" (aspas internas duplicadas). Outro formato: "".
+Private Function TextoDaFormula(ByVal f As String) As String
+    Dim i As Long
+    Dim n As Long
+    Dim c As String
+    Dim dentro As Boolean
+    Dim saida As String
+
+    If Left$(f, 1) <> "=" Then Exit Function
+    n = Len(f)
+    i = 2
+    Do While i <= n
+        c = Mid$(f, i, 1)
+        If dentro Then
+            If c = """" Then
+                If i < n And Mid$(f, i + 1, 1) = """" Then
+                    saida = saida & """"
+                    i = i + 1
+                Else
+                    dentro = False
+                End If
+            Else
+                saida = saida & c
+            End If
+        Else
+            Select Case c
+                Case """": dentro = True
+                Case "&", " "
+                Case Else: Exit Function        ' não é texto literal
+            End Select
+        End If
+        i = i + 1
+    Loop
+    If dentro Then Exit Function
+    TextoDaFormula = saida
+End Function
+
+' Formatação do RF-06 (o texto já precisa estar na forma).
+Private Sub AplicarFormatacaoCaixa(ByVal shp As Shape)
+    With shp
+        .Placement = xlMoveAndSize
+        .OnAction = MACRO_EDITAR_IDENTIFICACAO
+        .Locked = msoTrue
+        .Fill.Visible = msoTrue
+        .Fill.Solid
+        .Fill.ForeColor.RGB = COR_CERULEO
+        .Line.Visible = msoFalse
+        With .TextFrame2
+            .WordWrap = msoTrue
+            .AutoSize = msoAutoSizeNone
+            .VerticalAnchor = msoAnchorMiddle
+            .TextRange.ParagraphFormat.Alignment = msoAlignCenter
+            With .TextRange.Font
+                .Name = FONTE_CAIXA
+                .Bold = msoTrue
+                .Size = TAMANHO_FONTE_CAIXA
+                .Fill.Visible = msoTrue
+                .Fill.Solid
+                .Fill.ForeColor.RGB = COR_TEXTO_CAIXA
+            End With
+        End With
+    End With
+End Sub
+
+' Forma pelo nome; Nothing se não existir.
+Private Function LocalizarForma(ByVal ws As Worksheet, ByVal nomeForma As String) As Shape
+    On Error Resume Next
+    Set LocalizarForma = ws.Shapes(nomeForma)
+    On Error GoTo 0
+End Function
+
+' Aba que contém a CfPcfic (TabelaCustos), sem depender do codinome.
+Private Function AbaPrecificacao() As Worksheet
+    Dim estado As New clsListState
+    If estado.Init() Then Set AbaPrecificacao = estado.Planilha
+End Function
+
+' Derivação do arquivo e das pastas atuais (Input Contract 01B).
+Private Function DerivacaoAtual() As Object
+    Set DerivacaoAtual = PriceTable_DerivarIdentificacao(ThisWorkbook.FullName, Application.PathSeparator)
+End Function
+
+' Estado de destino em AreaCartoes!E9 ("" se a aba ou a célula não existir).
+Private Function EstadoDestino() As String
+    Dim v As Variant
+    On Error Resume Next
+    v = ThisWorkbook.Worksheets(ABA_PARAMETROS).Range(CELULA_UF).Value2
+    On Error GoTo 0
+    EstadoDestino = Trim$(Util_Texto(v))
+End Function
+
+' Abre um formulário pelo nome (late binding); Nothing com aviso se faltar.
+Private Function AbrirFormulario(ByVal nomeForm As String) As Object
+    On Error Resume Next
+    Set AbrirFormulario = VBA.UserForms.Add(nomeForm)
+    On Error GoTo 0
+    If AbrirFormulario Is Nothing Then
+        Mostrar "Formul" & ChrW(225) & "rio """ & nomeForm & """ n" & ChrW(227) & "o encontrado no projeto VBA.", vbCritical
+    End If
+End Function
+
+' ==============================================================================
+' Função Privada: ExecutarIntegracao
+' Finalidade: Chamar uma rotina das specs 011 ou 008 neste arquivo. Macro
+'             inexistente mostra a mensagem do Critério 7 (uma vez por ação:
+'             salvar e listar na mesma geração não repetem o aviso da
+'             spec-011); outro erro mostra Err.Description. Em ambos os casos
+'             devolve Empty e deixa m_IntegracaoOk = False; nunca propaga erro.
+' ==============================================================================
+Private Function ExecutarIntegracao(ByVal macro As String, ByVal specDona As String, ParamArray args() As Variant) As Variant
+    Dim argumentos As Variant
+    Dim errNum As Long, errDesc As String
+
+    m_IntegracaoOk = False
+    argumentos = args
+
+    On Error GoTo Falha
+    ExecutarIntegracao = RodarNoArquivo(macro, argumentos)
+    m_IntegracaoOk = True
+    Exit Function
+
+Falha:
+    errNum = Err.Number
+    errDesc = Err.Description
+    If errNum = ERR_RUN_FALHOU And InStr(1, errDesc, macro, vbTextCompare) > 0 Then
+        If m_DependenciaAvisada <> specDona Then Mostrar MsgDependencia(specDona), vbExclamation
+        m_DependenciaAvisada = specDona
+    Else
+        Mostrar "Erro ao executar a etapa da " & specDona & ":" & vbCrLf & vbCrLf & _
+                "Erro " & ErroLegivel(errNum) & ": " & errDesc, vbCritical
+    End If
+    ExecutarIntegracao = Empty
+End Function
+
+' Application.Run qualificado pelo nome deste arquivo, com 0 a 4 argumentos.
+' Erros sobem para quem chamou.
+Private Function RodarNoArquivo(ByVal macro As String, ByVal argumentos As Variant) As Variant
+    Dim alvo As String
+    Dim n As Long
+
+    alvo = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & macro
+    If IsArray(argumentos) Then n = UBound(argumentos) - LBound(argumentos) + 1
+
+    Select Case n
+        Case 0: RodarNoArquivo = Application.Run(alvo)
+        Case 1: RodarNoArquivo = Application.Run(alvo, argumentos(LBound(argumentos)))
+        Case 2: RodarNoArquivo = Application.Run(alvo, argumentos(LBound(argumentos)), argumentos(LBound(argumentos) + 1))
+        Case 3: RodarNoArquivo = Application.Run(alvo, argumentos(LBound(argumentos)), argumentos(LBound(argumentos) + 1), _
+                                                 argumentos(LBound(argumentos) + 2))
+        Case 4: RodarNoArquivo = Application.Run(alvo, argumentos(LBound(argumentos)), argumentos(LBound(argumentos) + 1), _
+                                                 argumentos(LBound(argumentos) + 2), argumentos(LBound(argumentos) + 3))
+        Case Else
+            Err.Raise 5, "RodarNoArquivo", "N" & ChrW(250) & "mero de argumentos n" & ChrW(227) & "o suportado: " & n
+    End Select
+End Function
+
+' Pipeline 3.1, passos 4 e 7 (Critério 9): estado do Excel antes da gravação.
+Private Function CapturarEstadoExcel() As Variant
+    CapturarEstadoExcel = Array(Application.ScreenUpdating, Application.EnableEvents, _
+                                Application.Calculation, Application.Cursor)
+End Function
+
+Private Sub RestaurarEstadoExcel(ByVal estado As Variant)
+    If Not IsArray(estado) Then Exit Sub
+    On Error Resume Next
+    Application.ScreenUpdating = estado(0)
+    Application.EnableEvents = estado(1)
+    If Application.Calculation <> estado(2) Then Application.Calculation = estado(2)
+    Application.Cursor = estado(3)
+    On Error GoTo 0
+End Sub
+
+' Mensagem do Critério 7.
+Private Function MsgDependencia(ByVal specDona As String) As String
+    MsgDependencia = "Esta etapa depende da " & specDona & ", que ainda n" & ChrW(227) & "o est" & ChrW(225) & " instalada."
+End Function
+
+' MsgBox, ou só o registro da mensagem no modo de teste.
+Private Sub Mostrar(ByVal texto As String, ByVal estilo As VbMsgBoxStyle)
+    m_UltimaMensagem = texto
+    If Not m_ModoTeste Then MsgBox texto, estilo
+End Sub
+
+' Número de erro sem o deslocamento vbObjectError.
+Private Function ErroLegivel(ByVal numero As Long) As String
+    If numero < 0 And numero >= vbObjectError Then
+        ErroLegivel = CStr(numero - vbObjectError)
+    Else
+        ErroLegivel = CStr(numero)
+    End If
+End Function
+
+Private Function PrimeiroNaoVazio(ByVal a As String, ByVal b As String, ByVal c As String) As String
+    If Len(Trim$(a)) > 0 Then
+        PrimeiroNaoVazio = Trim$(a)
+    ElseIf Len(Trim$(b)) > 0 Then
+        PrimeiroNaoVazio = Trim$(b)
+    Else
+        PrimeiroNaoVazio = Trim$(c)
+    End If
+End Function
+
+' Exatamente "CIF" ou "FOB" (maiúsculas, Input Contract 01); outro valor vira "".
+Private Function FreteNormalizado(ByVal valor As String) As String
+    Dim s As String
+    s = Trim$(valor)
+    If s = FRETE_CIF Or s = FRETE_FOB Then FreteNormalizado = s
+End Function
+
+Private Function MaiorQue1(ByVal valor As Double) As Double
+    If valor < 1 Then MaiorQue1 = 1 Else MaiorQue1 = valor
+End Function
+
+' Número com ponto decimal, independente da localidade ("5.15").
+Private Function NumeroInvariante(ByVal valor As Double) As String
+    NumeroInvariante = Trim$(Str$(valor))
+End Function
+
+' Só o nome do arquivo de um caminho completo.
+Private Function NomeDoArquivo(ByVal caminho As String) As String
+    Dim pos As Long
+    pos = InStrRev(caminho, Application.PathSeparator)
+    If pos > 0 Then
+        NomeDoArquivo = Mid$(caminho, pos + 1)
+    Else
+        NomeDoArquivo = caminho
+    End If
+End Function

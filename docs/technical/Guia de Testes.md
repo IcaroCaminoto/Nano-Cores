@@ -95,6 +95,7 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Demonstrativo | `RunCostPackageContractTests` | 009 |
 | Demonstrativo | `RunCostPackageIntegrationTests` (aceita o caminho da base sintética como argumento) | 009 |
 | Ambos | `RunPriceTablePureContractTests` | 010 |
+| Demonstrativo | `RunPriceTableUiContractTests` (guarda e devolve a identificação e a caixa que já existirem) | 010 |
 | Demonstrativo | `RunPdfCoreContractTests` | 008 |
 | Engine | `RunEngineInfraContractTests` (aceita o caminho da base sintética de log como argumento) | 013 |
 
@@ -157,6 +158,59 @@ python3 tests/fixtures/gen_mock_log.py
   - o tempo do Critério 13.
 
 Ao terminar, mande o resumo do `RunAllTests` de cada arquivo, ou as linhas `[FAIL]` e o ponto em que a compilação parou, se parar.
+
+---
+
+## spec-010, lote A (Steps 2 a 5): roteiro de 2026-12-07
+
+Interface da identificação da precificação: botão **Salvar Precificação**, caixa de identificação em A1:A8, `frmSalvarPrecificacao`, `frmSelecionarPrecificacao` e o botão **Gerar Tabela de Preços** no painel Opções. Roda só no **Demonstrativo de teste**.
+
+**Instalar:**
+
+1. Reimporte, por terem sido alterados:
+   - `src/vba/pricing/services/mod_PricingSetup.bas`;
+   - `src/vba/reports/services/tst_PriceTable_UiContractTests.bas`;
+   - `src/vba/shared/tests/tst_RunAll.bas`.
+2. Importe, por ser novo: `src/vba/reports/services/mod_PriceTable_UiAdapter.bas`.
+3. Crie os dois formulários (Inserir > UserForm, mude o (Name) e cole o código):
+   - `frmSalvarPrecificacao`, com o código de `src/vba/reports/ui/frm_SalvarPrecificacao.vb`;
+   - `frmSelecionarPrecificacao`, com o código de `src/vba/reports/ui/frm_SelecionarPrecificacao.vb`.
+4. Rode **Depurar > Compilar VBAProject**.
+5. Na Janela Imediata, rode uma vez cada linha:
+   ```
+   Setup_CriarBotaoSalvarPrecificacao
+   Setup_RegistrarBotaoTabelaPrecos
+   ```
+   A primeira cria o botão à direita de Opções, com o mesmo estilo. A segunda cadastra "Gerar Tabela de Preços" na `TabelaRotinas`; feche e abra o painel para ver o botão. Rodar de novo só avisa, sem duplicar.
+6. Rode `RunAllTests`. A linha nova `RunPriceTableUiContractTests` deve dar OK.
+
+**Testes manuais**, nesta ordem (o Critério 1 precisa de um demonstrativo ainda sem identificação):
+
+- **Critério 1:** Opções > Gerar Tabela de Preços. Aparece o aviso "Antes de gerar a tabela de preços..." e, logo depois, o formulário.
+  - Cancelar encerra sem abrir o seletor.
+  - Salvar cria a caixa em A1:A8 e mostra uma única vez "Esta etapa depende da spec-011, que ainda não está instalada.".
+  - O seletor não abre, porque a lista de precificações vem da spec-011. Por enquanto, o seletor só é testado pelo teste automático, com uma lista sintética.
+- **Critérios 15 e 16:** clique em Salvar Precificação.
+  - Nome e número vêm sugeridos pelo nome do arquivo e da pasta, se seguirem o padrão `NÚMERO - UF - NOME - REVn`.
+  - O frete começa sem seleção e o Salvar fica desabilitado até você escolher CIF ou FOB.
+  - Um número de outro estado (por exemplo `2005` numa pasta do Paraná) mostra o aviso em laranja e pede confirmação ao salvar.
+  - Com `999`, o Salvar fica desabilitado.
+- **Critério 17:** digite `28001`. O campo da cotação aparece e o Salvar só habilita com uma cotação válida. Com `5,15`, a caixa mostra `... · EX · FOB · US$ 5,1500 · REVn`.
+- **Critérios 5 e 6:** clique na caixa. O formulário abre com os valores atuais. Troque de FOB para CIF e salve; repita pelo botão. Continua existindo uma única caixa, com o texto da última confirmação.
+- **Critério 4:** oculte e reexiba a coluna A. A caixa some e volta no lugar.
+
+**O que ainda não funciona (esperado):**
+
+- O `.csv`, a lista de precificações e o PDF dependem das specs 011 e 008. Até lá, essas etapas mostram a mensagem de dependência e a identificação continua gravada.
+- A recuperação na abertura e a cópia para outra pasta (Step 6) e o botão Nova revisão (Step 8) ainda não foram implementados.
+
+**Diferenças em relação à spec:**
+
+- A condição de pagamento vazia volta a `30 dias` ao clicar em Gerar, e não ao sair do campo. Os controles criados em tempo de execução não têm o evento Exit.
+- A data de publicação é lida por um leitor local de `dd/mm/aaaa`, porque o `Util_TentarData` (spec-015) ainda não existe.
+- Se a coluna A estiver oculta, a caixa é sincronizada com a coluna reexibida por um instante, para ficar ancorada na largura certa.
+
+Ao terminar, mande o resumo do `RunAllTests`, ou as linhas `[FAIL]` e o ponto em que a compilação parou, se parar.
 
 ---
 

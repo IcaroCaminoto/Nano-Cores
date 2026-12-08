@@ -8,6 +8,10 @@ Attribute VB_Name = "mod_PricingSetup"
 '     (frmPainelCerulean) gera o botão sozinho a partir dessa tabela.
 '   - Setup_RegistrarBotaoPacoteCustos: idem para "Selecionar Pacote de Custos"
 '     (spec-009).
+'   - Setup_RegistrarBotaoTabelaPrecos: idem para "Gerar Tabela de Preços"
+'     (spec-010, RF-09).
+'   - Setup_CriarBotaoSalvarPrecificacao: cria a forma "Salvar Precificação"
+'     à direita da forma Opções, no topo da aba da CfPcfic (spec-010, RF-01).
 '   - Setup_MigrarParaBasesExternas: troca as fórmulas da CfPcfic por valores
 '     vindos das bases externas e exclui as abas locais "Produtos" (dProdutos)
 '     e "Impostos" (CfImpostos + CfExcecoesImpostos), com verificações antes.
@@ -32,6 +36,202 @@ End Sub
 ' ==============================================================================
 Public Sub Setup_RegistrarBotaoPacoteCustos()
     Call RegistrarBotaoNoPainel("Selecionar Pacote de Custos", MACRO_SELECIONAR_PACOTE)
+End Sub
+
+' ==============================================================================
+' Procedimento: Setup_RegistrarBotaoTabelaPrecos (spec-010, RF-09)
+' ==============================================================================
+Public Sub Setup_RegistrarBotaoTabelaPrecos()
+    Call RegistrarBotaoNoPainel("Gerar Tabela de Pre" & ChrW(231) & "os", MACRO_GERAR_TABELA)
+End Sub
+
+' ==============================================================================
+' Procedimento: Setup_CriarBotaoSalvarPrecificacao (spec-010, RF-01)
+' Finalidade: Criar a forma botaoSalvarPrecificacao no topo da aba da CfPcfic,
+'             à direita da forma Opções (Output Contract 03):
+'   - estilo copiado de Opções (PickUp/Apply, mais a fonte do texto), mesmo
+'     Top e Height, Left = Opções.Left + Opções.Width + 8;
+'   - nunca sobre a caixa de identificação (A1:A8): Left mínimo em B1 + 8;
+'   - sem a forma Opções: posição em B1, estilo cerúleo padrão e aviso;
+'   - forma já existente: só avisa, sem duplicar.
+' ==============================================================================
+Public Sub Setup_CriarBotaoSalvarPrecificacao()
+    Dim lista As New clsListState
+    Dim ws As Worksheet
+    Dim opcoes As Shape
+    Dim botao As Shape
+    Dim protecao As Variant
+    Dim esquerda As Double, topo As Double, altura As Double
+    Dim textoBotao As String
+    Dim errNum As Long, errDesc As String
+
+    If Not lista.Init() Then
+        MsgBox "Tabela " & TABELA_PRECIFICACAO & " n" & ChrW(227) & "o encontrada neste arquivo.", vbCritical
+        Exit Sub
+    End If
+    Set ws = lista.Planilha
+
+    If Not FormaPeloNome(ws, FORMA_SALVAR_PRECIFICACAO) Is Nothing Then
+        MsgBox "O bot" & ChrW(227) & "o """ & FORMA_SALVAR_PRECIFICACAO & """ j" & ChrW(225) & " existe na aba " & _
+               ws.Name & ". Nada foi criado.", vbInformation
+        Exit Sub
+    End If
+
+    textoBotao = "Salvar Precifica" & ChrW(231) & ChrW(227) & "o"
+    Set opcoes = FormaPeloTexto(ws, "Op" & ChrW(231) & ChrW(245) & "es")
+    If opcoes Is Nothing Then
+        esquerda = ws.Range("B1").Left + 8
+        topo = ws.Range("B1").Top + 4
+        altura = 26
+    Else
+        esquerda = opcoes.Left + opcoes.Width + 8
+        topo = opcoes.Top
+        altura = opcoes.Height
+    End If
+    If esquerda < ws.Range("B1").Left + 8 Then esquerda = ws.Range("B1").Left + 8
+
+    protecao = PriceTable_DesprotegerAba(ws)
+    On Error GoTo Falha
+
+    If opcoes Is Nothing Then
+        Set botao = ws.Shapes.AddShape(msoShapeRoundedRectangle, esquerda, topo, 140, altura)
+        Call AplicarEstiloPadrao(botao)
+    Else
+        Set botao = ws.Shapes.AddShape(TipoDaForma(opcoes), esquerda, topo, 140, altura)
+        opcoes.PickUp
+        botao.Apply
+    End If
+
+    botao.Name = FORMA_SALVAR_PRECIFICACAO
+    botao.TextFrame2.TextRange.Text = textoBotao
+    If Not opcoes Is Nothing Then Call CopiarFormatacaoTexto(opcoes, botao)
+
+    ' Largura ajustada ao texto, depois tamanho fixo
+    With botao.TextFrame2
+        .WordWrap = msoFalse
+        .AutoSize = msoAutoSizeShapeToFitText
+        .AutoSize = msoAutoSizeNone
+    End With
+    botao.Left = esquerda
+    botao.Top = topo
+    botao.Height = altura
+    botao.OnAction = MACRO_SALVAR_PRECIFICACAO
+    botao.AlternativeText = textoBotao
+    If opcoes Is Nothing Then
+        botao.Placement = xlFreeFloating
+    Else
+        botao.Placement = opcoes.Placement
+        botao.Locked = opcoes.Locked
+    End If
+
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+
+    If opcoes Is Nothing Then
+        MsgBox "A forma Op" & ChrW(231) & ChrW(245) & "es n" & ChrW(227) & "o foi encontrada na aba " & ws.Name & "." & vbCrLf & _
+               "O bot" & ChrW(227) & "o """ & textoBotao & """ foi criado em B1 com o estilo padr" & ChrW(227) & "o. " & _
+               "Mova-o se necess" & ChrW(225) & "rio.", vbExclamation
+    Else
+        MsgBox "Bot" & ChrW(227) & "o """ & textoBotao & """ criado " & ChrW(224) & " direita de Op" & ChrW(231) & ChrW(245) & "es.", _
+               vbInformation
+    End If
+    Exit Sub
+
+Falha:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    If Not botao Is Nothing Then botao.Delete
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+    On Error GoTo 0
+    MsgBox "N" & ChrW(227) & "o foi poss" & ChrW(237) & "vel criar o bot" & ChrW(227) & "o """ & textoBotao & """." & vbCrLf & _
+           "Erro " & errNum & ": " & errDesc, vbCritical
+End Sub
+
+' Forma pelo nome; Nothing se não existir.
+Private Function FormaPeloNome(ByVal ws As Worksheet, ByVal nomeForma As String) As Shape
+    On Error Resume Next
+    Set FormaPeloNome = ws.Shapes(nomeForma)
+    On Error GoTo 0
+End Function
+
+' Primeira forma cujo texto (sem espaços e quebras nas pontas) é igual ao
+' informado, sem diferenciar maiúsculas (Input Contract 02 da spec-010).
+Private Function FormaPeloTexto(ByVal ws As Worksheet, ByVal textoProcurado As String) As Shape
+    Dim shp As Shape
+    Dim t As String
+
+    For Each shp In ws.Shapes
+        t = vbNullString
+        On Error Resume Next
+        If shp.TextFrame2.HasText Then t = shp.TextFrame2.TextRange.Text
+        On Error GoTo 0
+        t = Trim$(Replace(Replace(Replace(t, vbCr, " "), vbLf, " "), Chr$(11), " "))
+        If Len(t) > 0 Then
+            If StrComp(t, textoProcurado, vbTextCompare) = 0 Then
+                Set FormaPeloTexto = shp
+                Exit Function
+            End If
+        End If
+    Next shp
+End Function
+
+' Tipo de AutoForma da forma Opções; retângulo arredondado se não for AutoForma.
+Private Function TipoDaForma(ByVal shp As Shape) As MsoAutoShapeType
+    TipoDaForma = msoShapeRoundedRectangle
+    On Error Resume Next
+    If shp.Type = msoAutoShape Or shp.Type = msoTextBox Then
+        If shp.AutoShapeType <> msoShapeMixed And shp.AutoShapeType <> msoShapeNotPrimitive Then
+            TipoDaForma = shp.AutoShapeType
+        End If
+    End If
+    On Error GoTo 0
+End Function
+
+' PickUp/Apply nem sempre leva a fonte do texto: copia fonte, cor, alinhamento
+' e margens do primeiro caractere de Opções.
+Private Sub CopiarFormatacaoTexto(ByVal origem As Shape, ByVal destino As Shape)
+    Dim fonteOrigem As Object
+
+    On Error Resume Next
+    Set fonteOrigem = origem.TextFrame2.TextRange.Characters(1, 1).Font
+    With destino.TextFrame2
+        .VerticalAnchor = origem.TextFrame2.VerticalAnchor
+        .MarginLeft = origem.TextFrame2.MarginLeft
+        .MarginRight = origem.TextFrame2.MarginRight
+        .MarginTop = origem.TextFrame2.MarginTop
+        .MarginBottom = origem.TextFrame2.MarginBottom
+        .TextRange.ParagraphFormat.Alignment = origem.TextFrame2.TextRange.Paragraphs(1).ParagraphFormat.Alignment
+        With .TextRange.Font
+            .Name = fonteOrigem.Name
+            .Size = fonteOrigem.Size
+            .Bold = fonteOrigem.Bold
+            .Italic = fonteOrigem.Italic
+            .Fill.Visible = msoTrue
+            .Fill.Solid
+            .Fill.ForeColor.RGB = fonteOrigem.Fill.ForeColor.RGB
+        End With
+    End With
+    On Error GoTo 0
+End Sub
+
+' Estilo usado quando a forma Opções não existe: cerúleo, texto branco.
+Private Sub AplicarEstiloPadrao(ByVal shp As Shape)
+    With shp
+        .Fill.Visible = msoTrue
+        .Fill.Solid
+        .Fill.ForeColor.RGB = RGB(20, 66, 114)
+        .Line.Visible = msoFalse
+        With .TextFrame2
+            .VerticalAnchor = msoAnchorMiddle
+            .TextRange.ParagraphFormat.Alignment = msoAlignCenter
+            With .TextRange.Font
+                .Name = "Aptos"
+                .Size = 10
+                .Bold = msoTrue
+                .Fill.ForeColor.RGB = RGB(255, 255, 255)
+            End With
+        End With
+    End With
 End Sub
 
 ' ==============================================================================

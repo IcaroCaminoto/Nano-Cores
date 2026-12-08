@@ -10,11 +10,17 @@ Attribute VB_Name = "tst_PriceTable_UiContractTests"
 '         * Critério 15 (faixas e avisos, parte pura);
 '         * Safezone do Step 1 (nome inválido, texto da caixa, ordenação);
 '         * Critério 17, parte pura (validação e formatação da cotação).
-'     Os testes de interface (Critérios 2 a 7, 12, 13, 16 e o restante dos
-'     Critérios 15 e 17 a 20) entram neste módulo junto com o adapter e os
-'     formulários (Steps 2 a 9).
+'   - RunPriceTableUiContractTests : adapter e formulários (Steps 2 a 5 e
+'       parte dos Steps 6 e 7), no demonstrativo:
+'         * Critérios 2, 3, 4, 5, 7 e 8 (caixa, integração ausente, tempo);
+'         * Critérios 15, 16, 17 e 18 (formulários, sem Show);
+'         * Critério 19 (PriceTable_DefinirIdentificacao) e estado do RF-03.
+'       Guarda e devolve os nomes cfg_*, a caixa e a coluna A.
+'     Ainda sem teste automático: Critérios 1, 6 e 10 a 13 (manuais, ver o
+'     Guia de Testes) e 20 (Step 8).
 ' Execução: Editor VBA > Janela Imediata (Ctrl+G) >
 '             RunPriceTablePureContractTests
+'             RunPriceTableUiContractTests
 ' Observação: os auxiliares de asserção são Private (não colidem com os de
 '             outros módulos de teste).
 ' Encoding: strings funcionais em ASCII; acentos via ChrW (encoding-rules).
@@ -25,6 +31,12 @@ Option Explicit
 Private m_Total As Long
 Private m_Passou As Long
 Private m_Falhou As Long
+
+' Estado guardado pelos testes de interface (RunPriceTableUiContractTests)
+Private Const AUSENTE As String = "<ausente>"
+Private m_CfgGuardados(0 To 4) As String
+Private m_TinhaCaixa As Boolean
+Private m_ColunaAOculta As Boolean
 
 ' ------------------------------------------------------------------------------
 ' Auxiliares de asserção
@@ -575,4 +587,660 @@ Private Sub Test_10_OrdenarPorDataDesc()
     m(3, 4) = m(2, 4)
     r = PriceTable_OrdenarPorDataDesc(m)
     VerificarIgual r(1, 1) & "|" & r(2, 1), "C:\csv\b.csv|C:\csv\c.csv", "10i empate: ordem estavel"
+End Sub
+
+' ==============================================================================
+' Ponto de entrada: interface (Steps 2 a 5 e parte dos Steps 6 e 7)
+' Roda no demonstrativo: precisa da CfPcfic, do mod_PriceTable_UiAdapter e dos
+' formulários frmSalvarPrecificacao e frmSelecionarPrecificacao.
+'   - Critério 2 (geometria), 3 (formatação), 4 (ocultar a coluna A),
+'     5 (sem duplicar), 7 (integração ausente), 8 (performance),
+'     15 e 16 (formulário), 17 (cotação), 18 (campos da geração),
+'     19 (DefinirIdentificacao) e o estado do RF-03.
+'   - Os formulários são carregados sem Show: o teste muda os controles e
+'     "clica" nos botões com CommandButton.Value = True.
+'   - Os nomes cfg_*, a caixa e a coluna A são guardados antes e devolvidos no
+'     fim, inclusive em erro.
+' ==============================================================================
+Public Sub RunPriceTableUiContractTests()
+    Dim errNum As Long, errDesc As String, errSrc As String
+
+    Zerar
+    Debug.Print "--- AUDITORIA DE CONTRATOS DE INTERFACE (SPEC-010) ---"
+
+    If AbaTeste() Is Nothing Then
+        Verificar False, "00 tabela " & TABELA_PRECIFICACAO & " encontrada (rode no demonstrativo)"
+        Resumo "EXECU" & ChrW(199) & ChrW(195) & "O INTERROMPIDA (SPEC-010 / interface)"
+        Exit Sub
+    End If
+    If ThisWorkbook.ProtectStructure Then
+        Verificar False, "00 estrutura da pasta de trabalho desprotegida (pre-requisito da gravacao)"
+        Resumo "EXECU" & ChrW(199) & ChrW(195) & "O INTERROMPIDA (SPEC-010 / interface)"
+        Exit Sub
+    End If
+
+    Call GuardarIdentificacao
+    PriceTable_DefinirModoTeste True
+    On Error GoTo Falha
+
+    UiTest_11_DefinirIdentificacao
+    UiTest_12_GeometriaEFormatacao
+    UiTest_13_OcultarColunaA
+    UiTest_14_AtualizarSemDuplicar
+    UiTest_15_EstadoDaIdentificacao
+    UiTest_16_LeituraDosNomes
+    UiTest_17_IntegracaoAusente
+    UiTest_18_FormSalvar
+    UiTest_19_FormSelecionar
+    UiTest_20_Performance
+
+    On Error GoTo 0
+    Call RestaurarIdentificacao
+    Resumo "EXECU" & ChrW(199) & ChrW(195) & "O CONCLU" & ChrW(205) & "DA (SPEC-010 / interface)"
+    Exit Sub
+
+Falha:
+    errNum = Err.Number: errDesc = Err.Description: errSrc = Err.Source
+    Call RestaurarIdentificacao
+    Debug.Print "![ERRO] " & errNum & ": " & errDesc
+    Err.Raise errNum, errSrc, errDesc
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 11: PriceTable_DefinirIdentificacao (Critério 19, RF-18)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_11_DefinirIdentificacao()
+    Dim ok As Variant
+    Dim esperado As String
+    Dim txt As String
+
+    Call LimparIdentificacao
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_AUSENTE, "11a sem cfg_*: identificacao ausente"
+
+    Verificar Not PriceTable_DefinirIdentificacao("TESTE", "999", "CIF"), "11b numero 999: False"
+    VerificarIgual RefersToDe(NOME_CFG_NOME), AUSENTE, "11c numero 999: nada gravado"
+    Verificar CaixaAtual() Is Nothing, "11d numero 999: caixa nao criada"
+    Verificar Not PriceTable_DefinirIdentificacao("TESTE", "1002", "cif"), "11e frete fora de CIF/FOB: False"
+    Verificar Not PriceTable_DefinirIdentificacao("   ", "1002", "CIF"), "11f nome vazio: False"
+    Verificar Not PriceTable_DefinirIdentificacao("TESTE", "28001", "FOB", -1), "11g cotacao negativa: False"
+    VerificarIgual RefersToDe(NOME_CFG_NOME), AUSENTE, "11h entradas invalidas: nada gravado"
+
+    ok = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!PriceTable_DefinirIdentificacao", _
+                         "CURITIBA E RM", "1004", "CIF")
+    Verificar CBool(ok), "11i Application.Run DefinirIdentificacao: True"
+    VerificarIgual PriceTable_ObterNomeTabela(), "CURITIBA E RM", "11j cfg_NomeTabelaPrecos"
+    VerificarIgual PriceTable_ObterNumeroTabela(), "1004", "11k cfg_NumeroTabelaPrecos"
+    VerificarIgual PriceTable_ObterTipoFrete(), "CIF", "11l cfg_TipoFreteTabela"
+    Verificar Not ThisWorkbook.Names(NOME_CFG_NOME).Visible, "11m nome definido oculto"
+    If Len(ThisWorkbook.FullName) <= 250 Then
+        VerificarIgual RefersToDe(NOME_CFG_ORIGEM), "=""" & Replace(ThisWorkbook.FullName, """", """""") & """", _
+                       "11n cfg_OrigemIdentificacao = FullName"
+    End If
+    If Len(ThisWorkbook.Path) > 0 Then
+        VerificarIgual PriceTable_EstadoIdentificacao(), ID_IDENTIFICADA, "11o estado: identificada"
+    Else
+        Debug.Print " [SKIP] 11o arquivo nunca salvo: estado identificado depende da pasta"
+    End If
+
+    Verificar Not CaixaAtual() Is Nothing, "11p caixa criada"
+    VerificarIgual ContarCaixas(), 1, "11q uma unica caixa"
+    txt = TextoCaixa()
+    esperado = "CURITIBA E RM" & vbLf & "Tabela n" & ChrW(186) & " 1004 " & ChrW(183) & " PR " & ChrW(183) & " CIF"
+    VerificarIgual Left$(txt, Len(esperado)), esperado, "11r texto da caixa (nome, numero, UF, frete)"
+    VerificarIgual txt, PriceTable_TextoIdentificacao("CURITIBA E RM", "1004", "PR", "CIF", RevisaoAtual()), _
+                   "11s texto da caixa com a revisao do arquivo atual"
+    Verificar InStr(1, txt, "(confirme", vbTextCompare) = 0, "11t sem linha de confirmacao"
+    VerificarIgual PriceTable_UltimaMensagem(), vbNullString, "11u nenhuma mensagem exibida"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 12: geometria e formatação da caixa (Critérios 2 e 3)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_12_GeometriaEFormatacao()
+    Dim ws As Worksheet
+    Dim shp As Shape
+
+    Set ws = AbaTeste()
+    If ws.Columns(1).Hidden Then
+        Debug.Print " [SKIP] 12 coluna A oculta: geometria nao conferida"
+    Else
+        Call PriceTable_DefinirIdentificacao("TABELA GEOMETRIA", "1002", "CIF")
+        Set shp = CaixaAtual()
+        Verificar Abs(shp.Left - ws.Range("A1").Left) <= 0.5, "12a Left = A1.Left"
+        Verificar Abs(shp.Top - ws.Range("A1").Top) <= 0.5, "12b Top = A1.Top"
+        Verificar Abs(shp.Width - ws.Range("A1").Width) <= 0.5, "12c Width = largura da coluna A"
+        Verificar Abs(shp.Height - ws.Range("A1:A8").Height) <= 0.5, "12d Height = linhas 1 a 8"
+    End If
+
+    Set shp = CaixaAtual()
+    With shp.TextFrame2.TextRange.Font
+        VerificarIgual .Name, "Aptos", "12e fonte Aptos"
+        VerificarIgual .Bold, msoTrue, "12f negrito"
+        VerificarIgual .Size, 14, "12g tamanho 14"
+        VerificarIgual .Fill.ForeColor.RGB, RGB(255, 255, 255), "12h fonte branca"
+    End With
+    VerificarIgual shp.TextFrame2.WordWrap, msoTrue, "12i quebra de texto"
+    VerificarIgual shp.TextFrame2.AutoSize, msoAutoSizeNone, "12j sem redimensionar ao texto"
+    VerificarIgual shp.Placement, xlMoveAndSize, "12k mover e dimensionar com celulas"
+    VerificarIgual shp.Fill.ForeColor.RGB, RGB(20, 66, 114), "12l preenchimento ceruleo"
+    VerificarIgual shp.Line.Visible, msoFalse, "12m sem contorno"
+    VerificarIgual shp.TextFrame2.VerticalAnchor, msoAnchorMiddle, "12n centralizado na vertical"
+    VerificarIgual shp.TextFrame2.TextRange.ParagraphFormat.Alignment, msoAlignCenter, "12o centralizado na horizontal"
+    Verificar InStr(1, shp.OnAction, MACRO_EDITAR_IDENTIFICACAO, vbTextCompare) > 0, "12p OnAction = " & MACRO_EDITAR_IDENTIFICACAO
+    Verificar shp.Locked, "12q forma bloqueada (Locked)"
+    Verificar InStr(1, shp.AlternativeText, "1002", vbBinaryCompare) > 0, "12r AlternativeText com o numero"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 13: ocultar e reexibir a coluna A (Critério 4)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_13_OcultarColunaA()
+    Dim ws As Worksheet
+    Dim protecao As Variant
+    Dim textoAntes As String
+
+    Set ws = AbaTeste()
+    If ws.Columns(1).Hidden Then
+        Debug.Print " [SKIP] 13 coluna A ja estava oculta"
+        Exit Sub
+    End If
+
+    Call PriceTable_DefinirIdentificacao("TABELA COLUNA", "1002", "FOB")
+    textoAntes = TextoCaixa()
+
+    protecao = PriceTable_DesprotegerAba(ws)
+    ws.Columns(1).Hidden = True
+    Verificar CaixaAtual().Width < 1, "13a coluna A oculta: caixa some (largura 0)"
+    ws.Columns(1).Hidden = False
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+    Verificar Abs(CaixaAtual().Width - ws.Range("A1").Width) <= 0.5, "13b reexibida: largura da coluna A"
+    Verificar Abs(CaixaAtual().Left - ws.Range("A1").Left) <= 0.5, "13c reexibida: mesma posicao"
+    VerificarIgual TextoCaixa(), textoAntes, "13d reexibida: mesmo texto"
+
+    ' Sincronizar com a coluna oculta e reexibir (pipeline 3.2)
+    protecao = PriceTable_DesprotegerAba(ws)
+    ws.Columns(1).Hidden = True
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+    Call PriceTable_DefinirIdentificacao("TABELA OCULTA", "1002", "CIF")
+    protecao = PriceTable_DesprotegerAba(ws)
+    ws.Columns(1).Hidden = False
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+    Verificar Abs(CaixaAtual().Width - ws.Range("A1").Width) <= 0.5, "13e sincronizada oculta: volta com a largura da coluna A"
+    Verificar Abs(CaixaAtual().Height - ws.Range("A1:A8").Height) <= 0.5, "13f sincronizada oculta: altura das linhas 1 a 8"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 14: atualizar três vezes sem duplicar (Critérios 5, 16 e 17)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_14_AtualizarSemDuplicar()
+    Dim txt As String
+    Dim sepPartes As String
+    Dim ws As Worksheet
+    Dim protecao As Variant
+
+    sepPartes = " " & ChrW(183) & " "
+
+    Call PriceTable_DefinirIdentificacao("TABELA A", "1002", "FOB")
+    Call PriceTable_SincronizarCaixaIdentificacao("TABELA A", "1002", "FOB")
+    Call PriceTable_DefinirIdentificacao("TABELA B", "2005", "CIF")
+    Call PriceTable_DefinirIdentificacao("TABELA C", "28001", "FOB", 5.15)
+    VerificarIgual ContarCaixas(), 1, "14a uma unica caixa apos tres alteracoes"
+
+    txt = TextoCaixa()
+    VerificarIgual Left$(txt, 9), "TABELA C" & vbLf, "14b texto da ultima confirmacao"
+    VerificarAprox PriceTable_ObterCotacaoDolar(), 5.15, "14c cotacao gravada"
+    VerificarIgual RefersToDe(NOME_CFG_COTACAO), "=""5.15""", "14d cotacao em numero invariante"
+    Verificar InStr(1, txt, "28001" & sepPartes & "EX" & sepPartes & "FOB" & sepPartes & "US$ 5,1500", vbBinaryCompare) > 0, _
+              "14e caixa de Exportacoes com a cotacao (Criterio 17)"
+
+    Call PriceTable_DefinirIdentificacao("TABELA C", "1002", "CIF", 5.15)
+    txt = TextoCaixa()
+    VerificarAprox PriceTable_ObterCotacaoDolar(), 0, "14f fora de Exportacoes a cotacao e descartada"
+    Verificar InStr(1, txt, "US$", vbBinaryCompare) = 0, "14g caixa sem cotacao fora de Exportacoes"
+    Verificar InStr(1, txt, "1002" & sepPartes & "PR" & sepPartes & "CIF", vbBinaryCompare) > 0, _
+              "14h troca de FOB para CIF refletida na caixa (Criterio 16)"
+
+    ' Caixa apagada pelo usuário é recriada (RF-07)
+    Set ws = AbaTeste()
+    protecao = PriceTable_DesprotegerAba(ws)
+    CaixaAtual().Delete
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+    Call PriceTable_SincronizarCaixaIdentificacao("TABELA C", "1002", "CIF")
+    VerificarIgual ContarCaixas(), 1, "14i caixa apagada e recriada"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 15: estado da identificação (RF-03, RF-14, RF-17)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_15_EstadoDaIdentificacao()
+    Dim sep As String
+
+    If Len(ThisWorkbook.Path) = 0 Then
+        Debug.Print " [SKIP] 15 arquivo nunca salvo: o estado depende da pasta"
+        Exit Sub
+    End If
+    sep = Application.PathSeparator
+
+    Call PriceTable_DefinirIdentificacao("TABELA D", "1004", "CIF")
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_IDENTIFICADA, "15a recem gravada: identificada"
+    Verificar PriceTable_PrecificacaoIdentificada(), "15b PrecificacaoIdentificada = True"
+
+    GravarCfg NOME_CFG_ORIGEM, ThisWorkbook.Path & sep & "1004 - PR - TABELA D - REV9.xlsm"
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_IDENTIFICADA, "15c mesma pasta, outro arquivo: identificada (RF-17)"
+
+    GravarCfg NOME_CFG_ORIGEM, ThisWorkbook.Path & sep & "outra pasta" & sep & ThisWorkbook.Name
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_HERDADA, "15d outra pasta: herdada (RF-14)"
+    Verificar Not PriceTable_PrecificacaoIdentificada(), "15e herdada nao conta como identificada"
+
+    Call ApagarNome(NOME_CFG_ORIGEM)
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_HERDADA, "15f sem origem gravada: herdada"
+
+    GravarCfg NOME_CFG_ORIGEM, ThisWorkbook.FullName
+    GravarCfg NOME_CFG_FRETE, "fob"
+    VerificarIgual PriceTable_ObterTipoFrete(), vbNullString, "15g frete minusculo equivale a vazio"
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_AUSENTE, "15h sem frete valido: ausente"
+
+    GravarCfg NOME_CFG_FRETE, "FOB"
+    Call ApagarNome(NOME_CFG_NUMERO)
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_AUSENTE, "15i sem numero: ausente"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 16: leitura e gravação dos nomes definidos (Input/Output Contract 01)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_16_LeituraDosNomes()
+    ThisWorkbook.Names.Add Name:=NOME_CFG_NOME, RefersTo:="=""AB""""C""", Visible:=False
+    VerificarIgual PriceTable_ObterNomeTabela(), "AB""C", "16a aspas internas"
+    ThisWorkbook.Names.Add Name:=NOME_CFG_NOME, RefersTo:="=""abc""&""def""", Visible:=False
+    VerificarIgual PriceTable_ObterNomeTabela(), "abcdef", "16b texto em partes unidas por &"
+    ThisWorkbook.Names.Add Name:=NOME_CFG_NOME, RefersTo:="=1+1", Visible:=False
+    VerificarIgual PriceTable_ObterNomeTabela(), vbNullString, "16c formula que nao e texto: vazio"
+    Call ApagarNome(NOME_CFG_NOME)
+    VerificarIgual PriceTable_ObterNomeTabela(), vbNullString, "16d nome inexistente: vazio"
+
+    GravarCfg NOME_CFG_COTACAO, "abc"
+    VerificarAprox PriceTable_ObterCotacaoDolar(), 0, "16e cotacao nao numerica: 0"
+    GravarCfg NOME_CFG_COTACAO, "-2"
+    VerificarAprox PriceTable_ObterCotacaoDolar(), 0, "16f cotacao negativa: 0"
+    GravarCfg NOME_CFG_COTACAO, "5.15"
+    VerificarAprox PriceTable_ObterCotacaoDolar(), 5.15, "16g cotacao 5.15"
+
+    Verificar PriceTable_DefinirIdentificacao("TAB ""X""", "1002", "CIF"), "16h nome com aspas aceito"
+    VerificarIgual PriceTable_ObterNomeTabela(), "TAB ""X""", "16i nome com aspas lido de volta"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 17: integração ausente (Critério 7)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_17_IntegracaoAusente()
+    Dim ok As Boolean
+    Dim r As Variant
+    Dim n As String, nu As String, fr As String
+    Dim co As Double
+
+    Call PriceTable_DefinirIdentificacao("TABELA E", "1002", "CIF")
+    PriceTable_DefinirModoTeste True
+
+    r = PriceTable_ExecutarIntegracaoTeste("PriceTable_MacroInexistente_Teste010", "spec-011", ok)
+    Verificar Not ok, "17a macro ausente: integracao nao concluida"
+    Verificar IsEmpty(r), "17b macro ausente: retorno Empty"
+    VerificarIgual PriceTable_UltimaMensagem(), _
+                   "Esta etapa depende da spec-011, que ainda n" & ChrW(227) & "o est" & ChrW(225) & " instalada.", _
+                   "17c mensagem do Criterio 7"
+    VerificarIgual PriceTable_ObterNomeTabela(), "TABELA E", "17d identificacao mantida"
+    VerificarIgual ContarCaixas(), 1, "17e caixa mantida"
+
+    PriceTable_DefinirModoTeste True
+    Call PriceTable_TentarRecuperarIdentificacao(n, nu, fr, co)
+    VerificarIgual PriceTable_UltimaMensagem(), vbNullString, "17f recuperacao nunca mostra mensagem"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 18: frmSalvarPrecificacao (Step 2, Critérios 15, 16 e 17)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_18_FormSalvar()
+    Dim frm As Object
+    Dim der As Object
+    Dim v As Variant
+    Dim i As Long
+
+    Set frm = NovoFormulario("frmSalvarPrecificacao")
+    If frm Is Nothing Then Exit Sub
+
+    ' Demonstrativo novo: vazio
+    frm.Carregar vbNullString, vbNullString, vbNullString, Nothing, vbNullString
+    Verificar Not Ctl(frm, "btnSalvar").Enabled, "18a vazio: Salvar desabilitado"
+    VerificarIgual Ctl(frm, "cmbTipoFrete").ListIndex, -1, "18b frete sem selecao"
+    VerificarIgual Ctl(frm, "cmbTipoFrete").Style, fmStyleDropDownList, "18c frete em lista fechada"
+    VerificarIgual Ctl(frm, "txtNome").MaxLength, 60, "18d nome ate 60 caracteres"
+    VerificarIgual Ctl(frm, "txtNumero").MaxLength, 5, "18e numero ate 5 caracteres"
+    Verificar Not Ctl(frm, "txtCotacaoDolar").Visible, "18f cotacao oculta sem numero de Exportacoes"
+
+    ' Nome e número válidos, sem frete (Critério 16)
+    Set der = PriceTable_DerivarIdentificacao(T_Raiz() & "\" & T_Parana() & "\1002 - Demais Regi" & ChrW(245) & "es\1002 - PR - " & _
+                                             T_DemaisRegioesMai() & " - REV1.xlsm", "\")
+    frm.Carregar T_DemaisRegioesMai(), "1002", vbNullString, der, vbNullString
+    Verificar Not Ctl(frm, "btnSalvar").Enabled, "18g nome e numero validos sem frete: Salvar desabilitado"
+    VerificarIgual Ctl(frm, "lblEstadoUf").Caption, "Estado / UF: " & T_Parana() & " (PR)", "18h Estado / UF pela faixa"
+    VerificarIgual Ctl(frm, "lblRevisao").Caption, "Revis" & ChrW(227) & "o: REV1", "18i revisao do arquivo"
+    Verificar Not Ctl(frm, "lblAvisos").Visible, "18j sem avisos"
+    Ctl(frm, "cmbTipoFrete").ListIndex = 1
+    Verificar Ctl(frm, "btnSalvar").Enabled, "18k com FOB escolhido: Salvar habilitado"
+
+    ' Faixas e avisos (Critério 15)
+    Ctl(frm, "txtNumero").Text = "999"
+    Verificar Not Ctl(frm, "btnSalvar").Enabled, "18l numero 999: Salvar desabilitado"
+    Ctl(frm, "txtNumero").Text = "2005"
+    Verificar Ctl(frm, "lblAvisos").Visible, "18m numero 2005 na pasta Parana: aviso visivel"
+    Verificar InStr(1, Ctl(frm, "lblAvisos").Caption, "Santa Catarina", vbBinaryCompare) > 0, "18n aviso cita Santa Catarina"
+    Verificar Ctl(frm, "btnSalvar").Enabled, "18o aviso nao bloqueia o Salvar"
+    Ctl(frm, "txtNumero").Text = "10a02"
+    VerificarIgual Ctl(frm, "txtNumero").Text, "1002", "18p numero so com digitos"
+
+    ' Cotação do dólar (Critério 17)
+    Ctl(frm, "txtNumero").Text = "28001"
+    Verificar Ctl(frm, "txtCotacaoDolar").Visible, "18q 28001: campo Cotacao visivel"
+    Verificar Not Ctl(frm, "btnSalvar").Enabled, "18r sem cotacao: Salvar desabilitado"
+    i = 0
+    For Each v In Array("0", "-1", "abc")
+        i = i + 1
+        Ctl(frm, "txtCotacaoDolar").Text = CStr(v)
+        Verificar Not Ctl(frm, "btnSalvar").Enabled, "18s." & i & " cotacao """ & v & """ recusada"
+    Next v
+    Ctl(frm, "txtCotacaoDolar").Text = "5,15"
+    Verificar Ctl(frm, "btnSalvar").Enabled, "18t cotacao 5,15 aceita"
+    Ctl(frm, "txtNumero").Text = "1002"
+    Verificar Not Ctl(frm, "txtCotacaoDolar").Visible, "18u numero 1002 esconde a cotacao"
+    Unload frm
+
+    ' Confirmar em Exportações (sem avisos, para não abrir a pergunta)
+    Set frm = NovoFormulario("frmSalvarPrecificacao")
+    frm.Carregar "TABELA EXPORT", "28001", "FOB", Nothing, vbNullString, 0
+    Ctl(frm, "txtNome").Text = "  TABELA EXPORT  "
+    Ctl(frm, "txtCotacaoDolar").Text = "5,15"
+    Ctl(frm, "btnSalvar").Value = True
+    Verificar frm.Confirmado, "18v Salvar: Confirmado"
+    VerificarIgual frm.NomeTabela, "TABELA EXPORT", "18w nome sem espacos nas pontas"
+    VerificarIgual frm.NumeroTabela, "28001", "18x numero"
+    VerificarIgual frm.TipoFrete, "FOB", "18y frete"
+    VerificarAprox frm.CotacaoDolar, 5.15, "18z cotacao 5.15"
+    Unload frm
+
+    ' Cotação sugerida e descarte fora de Exportações
+    Set frm = NovoFormulario("frmSalvarPrecificacao")
+    frm.Carregar "TABELA", "28001", "CIF", Nothing, vbNullString, 5.15
+    VerificarIgual Ctl(frm, "txtCotacaoDolar").Text, "5,1500", "18aa cotacao sugerida formatada"
+    Ctl(frm, "txtNumero").Text = "1002"
+    Ctl(frm, "btnSalvar").Value = True
+    Verificar frm.Confirmado, "18ab confirmado com 1002"
+    VerificarAprox frm.CotacaoDolar, 0, "18ac fora de Exportacoes a cotacao enviada e 0"
+    Unload frm
+
+    ' Cancelar
+    Set frm = NovoFormulario("frmSalvarPrecificacao")
+    frm.Carregar "TABELA", "1002", "CIF", Nothing, vbNullString
+    Ctl(frm, "btnCancelar").Value = True
+    Verificar Not frm.Confirmado, "18ad Cancelar: Confirmado = False"
+    Unload frm
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 19: frmSelecionarPrecificacao (Step 5, Critério 18)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_19_FormSelecionar()
+    Dim frm As Object
+    Dim m As Variant
+
+    Set frm = NovoFormulario("frmSelecionarPrecificacao")
+    If frm Is Nothing Then Exit Sub
+
+    ' Lista vazia
+    frm.Carregar Empty, vbNullString, vbNullString
+    VerificarIgual Ctl(frm, "lstPrecificacoes").ListCount, 0, "19a lista vazia"
+    Verificar Ctl(frm, "lblVazio").Visible, "19b aviso de lista vazia visivel"
+    VerificarIgual Ctl(frm, "lblVazio").Caption, "Nenhuma precifica" & ChrW(231) & ChrW(227) & "o salva.", "19c texto do aviso"
+    Verificar Not Ctl(frm, "btnGerar").Enabled, "19d lista vazia: Gerar desabilitado"
+    VerificarIgual Ctl(frm, "txtCondicaoPagamento").Text, "30 dias", "19e condicao inicial 30 dias"
+    VerificarIgual Ctl(frm, "txtDataPublicacao").Text, Format$(Date, "dd\/mm\/yyyy"), "19f data inicial = hoje"
+    VerificarIgual Ctl(frm, "txtCondicaoPagamento").MaxLength, 40, "19g condicao ate 40 caracteres"
+    Unload frm
+
+    ' Três itens fora de ordem; atual pré-selecionada
+    m = ListaSintetica()
+    Set frm = NovoFormulario("frmSelecionarPrecificacao")
+    frm.Carregar m, "TABELA X", "1002"
+    VerificarIgual Ctl(frm, "lstPrecificacoes").ListCount, 3, "19h tres itens"
+    VerificarIgual Ctl(frm, "lstPrecificacoes").List(0, 0), "C:\csv\b.csv", "19i mais recente primeiro"
+    VerificarIgual Ctl(frm, "lstPrecificacoes").List(2, 0), "C:\csv\a.csv", "19j mais antiga por ultimo"
+    VerificarIgual Ctl(frm, "lstPrecificacoes").ListIndex, 0, "19k atual pre-selecionada (mais recente)"
+    VerificarIgual Ctl(frm, "lstPrecificacoes").List(0, 4), "28/11/2026 14:30:00", "19l data e hora dd/mm/aaaa hh:mm:ss"
+    VerificarIgual Ctl(frm, "lstPrecificacoes").List(0, 3), "REV2", "19m revisao"
+    Verificar Ctl(frm, "btnGerar").Enabled, "19n item e data validos: Gerar habilitado"
+    Ctl(frm, "txtDataPublicacao").Text = "31/02/2026"
+    Verificar Not Ctl(frm, "btnGerar").Enabled, "19o data inexistente: Gerar desabilitado"
+    Ctl(frm, "txtDataPublicacao").Text = "01/12/2026"
+    Verificar Ctl(frm, "btnGerar").Enabled, "19p data valida: Gerar habilitado"
+    Ctl(frm, "txtCondicaoPagamento").Text = "28 dias"
+    Ctl(frm, "btnGerar").Value = True
+    VerificarIgual frm.ArquivoEscolhido, "C:\csv\b.csv", "19q arquivo escolhido"
+    VerificarIgual frm.CondicaoPagamento, "28 dias", "19r condicao 28 dias"
+    VerificarIgual Format$(frm.DataPublicacao, "yyyy-mm-dd"), "2026-12-01", "19s data 01/12/2026"
+    Unload frm
+
+    ' Sem a precificação atual na lista; condição vazia volta a 30 dias
+    Set frm = NovoFormulario("frmSelecionarPrecificacao")
+    frm.Carregar m, "OUTRA TABELA", "9999"
+    VerificarIgual Ctl(frm, "lstPrecificacoes").ListIndex, -1, "19t atual fora da lista: nada selecionado"
+    Verificar Not Ctl(frm, "btnGerar").Enabled, "19u nada selecionado: Gerar desabilitado"
+    Ctl(frm, "lstPrecificacoes").ListIndex = 2
+    Ctl(frm, "txtCondicaoPagamento").Text = vbNullString
+    Ctl(frm, "btnGerar").Value = True
+    VerificarIgual frm.ArquivoEscolhido, "C:\csv\a.csv", "19v item escolhido pelo usuario"
+    VerificarIgual frm.CondicaoPagamento, "30 dias", "19w condicao vazia volta a 30 dias"
+    Unload frm
+
+    ' Cancelar
+    Set frm = NovoFormulario("frmSelecionarPrecificacao")
+    frm.Carregar m, "TABELA X", "1002"
+    Ctl(frm, "btnCancelar").Value = True
+    VerificarIgual frm.ArquivoEscolhido, vbNullString, "19x Cancelar: nenhum arquivo"
+    Unload frm
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 20: performance (Critério 8), com os formulários já compilados
+' ------------------------------------------------------------------------------
+Private Sub UiTest_20_Performance()
+    Dim t0 As Double
+    Dim dt As Double
+    Dim frm As Object
+
+    t0 = Timer
+    Call PriceTable_SincronizarCaixaIdentificacao("TABELA P", "1002", "CIF")
+    dt = Timer - t0
+    Verificar dt < 0.2, "20a sincronizar a caixa < 0,2 s (" & Format$(dt, "0.000") & " s)"
+
+    t0 = Timer
+    Set frm = NovoFormulario("frmSalvarPrecificacao")
+    If Not frm Is Nothing Then
+        frm.Carregar "TABELA P", "1002", "CIF", Nothing, vbNullString
+        dt = Timer - t0
+        Unload frm
+        Verificar dt < 0.5, "20b abrir frmSalvarPrecificacao < 0,5 s (" & Format$(dt, "0.000") & " s)"
+    End If
+
+    t0 = Timer
+    Set frm = NovoFormulario("frmSelecionarPrecificacao")
+    If Not frm Is Nothing Then
+        frm.Carregar ListaSintetica(), "TABELA X", "1002"
+        dt = Timer - t0
+        Unload frm
+        Verificar dt < 0.5, "20c abrir frmSelecionarPrecificacao < 0,5 s (" & Format$(dt, "0.000") & " s)"
+    End If
+End Sub
+
+' ------------------------------------------------------------------------------
+' Auxiliares dos testes de interface
+' ------------------------------------------------------------------------------
+Private Function AbaTeste() As Worksheet
+    Dim lista As New clsListState
+    If lista.Init() Then Set AbaTeste = lista.Planilha
+End Function
+
+Private Function CaixaAtual() As Shape
+    Dim ws As Worksheet
+    Set ws = AbaTeste()
+    If ws Is Nothing Then Exit Function
+    On Error Resume Next
+    Set CaixaAtual = ws.Shapes(FORMA_IDENTIFICACAO)
+    On Error GoTo 0
+End Function
+
+Private Function ContarCaixas() As Long
+    Dim shp As Shape
+    For Each shp In AbaTeste().Shapes
+        If shp.Name = FORMA_IDENTIFICACAO Then ContarCaixas = ContarCaixas + 1
+    Next shp
+End Function
+
+' Texto da caixa com as quebras de linha normalizadas para vbLf.
+Private Function TextoCaixa() As String
+    Dim t As String
+    If CaixaAtual() Is Nothing Then Exit Function
+    t = CaixaAtual().TextFrame2.TextRange.Text
+    t = Replace(t, vbCrLf, vbLf)
+    t = Replace(t, vbCr, vbLf)
+    t = Replace(t, Chr$(11), vbLf)
+    TextoCaixa = t
+End Function
+
+Private Function RevisaoAtual() As String
+    RevisaoAtual = CStr(PriceTable_DerivarIdentificacao(ThisWorkbook.FullName, Application.PathSeparator)("revisao"))
+End Function
+
+Private Function NovoFormulario(ByVal nomeForm As String) As Object
+    On Error Resume Next
+    Set NovoFormulario = VBA.UserForms.Add(nomeForm)
+    On Error GoTo 0
+    If NovoFormulario Is Nothing Then Verificar False, "formulario " & nomeForm & " instalado no projeto"
+End Function
+
+Private Function Ctl(ByVal frm As Object, ByVal nomeControle As String) As Object
+    Set Ctl = frm.Controls(nomeControle)
+End Function
+
+' Integration Contract 02: três precificações fora de ordem de data.
+Private Function ListaSintetica() As Variant
+    Dim m(1 To 3, 1 To 5) As Variant
+    m(1, 1) = "C:\csv\a.csv": m(1, 2) = "TABELA X": m(1, 3) = "1002"
+    m(1, 4) = DateSerial(2026, 11, 10) + TimeSerial(9, 0, 0): m(1, 5) = "REV1"
+    m(2, 1) = "C:\csv\b.csv": m(2, 2) = "TABELA X": m(2, 3) = "1002"
+    m(2, 4) = DateSerial(2026, 11, 28) + TimeSerial(14, 30, 0): m(2, 5) = "REV2"
+    m(3, 1) = "C:\csv\c.csv": m(3, 2) = "OUTRA": m(3, 3) = "1004"
+    m(3, 4) = DateSerial(2026, 11, 15) + TimeSerial(8, 15, 0): m(3, 5) = vbNullString
+    ListaSintetica = m
+End Function
+
+Private Function NomesCfg() As Variant
+    NomesCfg = Array(NOME_CFG_NOME, NOME_CFG_NUMERO, NOME_CFG_FRETE, NOME_CFG_ORIGEM, NOME_CFG_COTACAO)
+End Function
+
+' RefersTo de um nome definido, ou AUSENTE.
+Private Function RefersToDe(ByVal nomeDefinido As String) As String
+    Dim nm As Name
+    On Error Resume Next
+    Set nm = ThisWorkbook.Names(nomeDefinido)
+    On Error GoTo 0
+    If nm Is Nothing Then
+        RefersToDe = AUSENTE
+    Else
+        RefersToDe = nm.RefersTo
+    End If
+End Function
+
+Private Sub GravarCfg(ByVal nomeDefinido As String, ByVal valor As String)
+    ThisWorkbook.Names.Add Name:=nomeDefinido, RefersTo:="=""" & Replace(valor, """", """""") & """", Visible:=False
+End Sub
+
+Private Sub ApagarNome(ByVal nomeDefinido As String)
+    On Error Resume Next
+    ThisWorkbook.Names(nomeDefinido).Delete
+    On Error GoTo 0
+End Sub
+
+Private Sub ApagarCaixas()
+    Dim ws As Worksheet
+    Dim protecao As Variant
+    Dim i As Long
+
+    Set ws = AbaTeste()
+    If ws Is Nothing Then Exit Sub
+    protecao = PriceTable_DesprotegerAba(ws)
+    For i = ws.Shapes.Count To 1 Step -1
+        If ws.Shapes(i).Name = FORMA_IDENTIFICACAO Then ws.Shapes(i).Delete
+    Next i
+    Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+End Sub
+
+Private Sub LimparIdentificacao()
+    Dim nomes As Variant
+    Dim i As Long
+    nomes = NomesCfg()
+    For i = LBound(nomes) To UBound(nomes)
+        Call ApagarNome(CStr(nomes(i)))
+    Next i
+    Call ApagarCaixas
+End Sub
+
+Private Sub GuardarIdentificacao()
+    Dim nomes As Variant
+    Dim i As Long
+
+    nomes = NomesCfg()
+    For i = LBound(nomes) To UBound(nomes)
+        m_CfgGuardados(i) = RefersToDe(CStr(nomes(i)))
+    Next i
+    m_TinhaCaixa = Not (CaixaAtual() Is Nothing)
+    m_ColunaAOculta = AbaTeste().Columns(1).Hidden
+End Sub
+
+' Devolve nomes, caixa, coluna A e modo de teste ao estado de antes. Nunca gera erro.
+Private Sub RestaurarIdentificacao()
+    Dim nomes As Variant
+    Dim i As Long
+    Dim ws As Worksheet
+    Dim protecao As Variant
+
+    On Error Resume Next
+    For i = VBA.UserForms.Count - 1 To 0 Step -1
+        If VBA.UserForms(i).Name = "frmSalvarPrecificacao" Or VBA.UserForms(i).Name = "frmSelecionarPrecificacao" Then
+            Unload VBA.UserForms(i)
+        End If
+    Next i
+
+    nomes = NomesCfg()
+    For i = LBound(nomes) To UBound(nomes)
+        Call ApagarNome(CStr(nomes(i)))
+        If m_CfgGuardados(i) <> AUSENTE And Len(m_CfgGuardados(i)) > 0 Then
+            ThisWorkbook.Names.Add Name:=CStr(nomes(i)), RefersTo:=m_CfgGuardados(i), Visible:=False
+        End If
+    Next i
+
+    Set ws = AbaTeste()
+    If ws.Columns(1).Hidden <> m_ColunaAOculta Then
+        protecao = PriceTable_DesprotegerAba(ws)
+        ws.Columns(1).Hidden = m_ColunaAOculta
+        Call PriceTable_RestaurarProtecaoAba(ws, protecao)
+    End If
+
+    If m_TinhaCaixa Then
+        Call PriceTable_SincronizarCaixaIdentificacao(PriceTable_ObterNomeTabela(), PriceTable_ObterNumeroTabela(), _
+                                                      PriceTable_ObterTipoFrete(), _
+                                                      (PriceTable_EstadoIdentificacao() = ID_HERDADA))
+    Else
+        Call ApagarCaixas
+    End If
+
+    PriceTable_DefinirModoTeste False
+    On Error GoTo 0
 End Sub
