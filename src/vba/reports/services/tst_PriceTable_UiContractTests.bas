@@ -1174,10 +1174,12 @@ End Sub
 ' ------------------------------------------------------------------------------
 Private Sub UiTest_22_BarraDeStatus()
     Dim antes As Variant
+    Dim tinhaBarraExcel As Boolean
 
     antes = Application.StatusBar
+    tinhaBarraExcel = BarraPertenceAoExcel()
 
-    ' Sem mensagem própria pendente, limpar e fechar não tocam na barra
+    ' Sem mensagem propria pendente, limpar e fechar nao tocam na barra
     Application.StatusBar = "teste spec-010"
     PriceTable_LimparBarraDeStatus
     VerificarIgual CStr(Application.StatusBar), "teste spec-010", "22a barra de outro processo preservada"
@@ -1186,14 +1188,33 @@ Private Sub UiTest_22_BarraDeStatus()
 
     Application.StatusBar = False
     PriceTable_AoFecharDemonstrativo
-    Verificar CStr(Application.StatusBar) = "False", "22c AoFechar com a barra vazia: sem erro"
+    ' No Windows StatusBar = False (Boolean); no macOS volta como texto.
+    Verificar BarraPertenceAoExcel(), "22c AoFechar com a barra vazia: barra continua com o Excel"
 
-    If VarType(antes) = vbString Then Application.StatusBar = CStr(antes) Else Application.StatusBar = False
+    If tinhaBarraExcel Then
+        Application.StatusBar = False
+    Else
+        Application.StatusBar = CStr(antes)
+    End If
 End Sub
 
 ' ------------------------------------------------------------------------------
 ' Auxiliares dos testes de interface
 ' ------------------------------------------------------------------------------
+' Barra de status com o Excel (Application.StatusBar = False). No Windows a
+' leitura devolve False (Boolean); no macOS devolve texto: "FALSE", vazio ou o
+' False convertido no idioma do Excel (ex.: "Falso"). Nao usa CStr(False) como
+' unico criterio.
+Private Function BarraPertenceAoExcel() As Boolean
+    Dim sb As Variant
+    sb = Application.StatusBar
+    If VarType(sb) = vbBoolean Then
+        BarraPertenceAoExcel = (sb = False)
+    ElseIf VarType(sb) = vbString Then
+        BarraPertenceAoExcel = (UCase$(sb) = "FALSE" Or Len(sb) = 0 Or StrComp(sb, CStr(False), vbTextCompare) = 0)
+    End If
+End Function
+
 Private Function AbaTeste() As Worksheet
     Dim lista As New clsListState
     If lista.Init() Then Set AbaTeste = lista.Planilha

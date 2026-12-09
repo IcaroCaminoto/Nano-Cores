@@ -248,14 +248,14 @@ Ao abrir um demonstrativo identificado, o Excel passa a perguntar se quer salvar
 - Acrescentados `PriceTable_AoFecharDemonstrativo` e o `Workbook_BeforeClose` no `workbook_Open.vb`: sem eles, fechar o arquivo dentro dos 5 segundos faria o `OnTime` pendente reabri-lo.
 - A recuperação na abertura exige nome **e** número vazios (RF-13), e não apenas o estado "ausente": com identificação parcial, nada é recuperado nem gravado.
 
-**Auditoria do Step 9 (skill `code-spec-validator`), situação em 2026-12-09:**
+**Auditoria do Step 9 (skill `code-spec-validator`), situação em 2026-12-09 (depois do teste no Windows):**
 
 | Estágio | Resultado |
 |---|---|
 | 1. Contratos e assinaturas | `PriceTable_AoAbrirDemonstrativo`, nomes `cfg_*`, `ID_*` e snippet conferem com a spec; desvios listados acima. |
 | 2. Escopo e referências soltas | Sem `TODO` nem stub. Único acréscimo fora da spec: `PriceTable_AoFecharDemonstrativo`, justificado acima. |
 | 3. Resiliência e estado do Excel | `PriceTable_AoAbrirDemonstrativo` nunca propaga erro e restaura `ScreenUpdating`, `EnableEvents` e `Calculation` em todas as saídas (teste 21x). Spec-011 ausente não gera erro nem mensagem (teste 21q a 21t). |
-| 4. Testes automáticos | Critérios 2, 3, 4, 5, 7, 8, 12, 13, 14 a 19 cobertos. **Não executados no Excel/Windows ainda** (escritos no Mac): teste 21 e 22. Pendentes: 20 (Step 8); 1, 6, 10 e 11 são manuais. |
+| 4. Testes automáticos | Critérios 2, 3, 4, 5, 7, 8, 12, 13, 14 a 19 cobertos. Rodado no Windows em 2026-12-09: interface 163/164; a falha (22c) era do próprio teste: ele lia `Application.StatusBar` como se fosse sempre `False` (Boolean), mas essa leitura muda com a plataforma e o idioma (no macOS volta como texto, e `CStr(False)` dá `"Falso"` em português). O teste agora usa o auxiliar `BarraPertenceAoExcel`, que aceita as duas formas, e devolve a barra ao Excel no fim, em vez de gravar o texto `"FALSE"` nela. As rotinas de produção não dependem do tipo, porque só comparam com a própria mensagem. Reteste no mesmo dia: 164/164. Pendentes: 20 (Step 8); 1, 6, 10 e 11 são manuais. |
 
 Ao terminar, mande o resumo do `RunAllTests` ou as linhas `[FAIL]` e o ponto em que a compilação parou, se parar.
 
