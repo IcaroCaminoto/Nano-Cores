@@ -12,10 +12,13 @@ Attribute VB_Name = "mod_PriceTable_UiAdapter"
 '   - PriceTable_SincronizarCaixaIdentificacao : caixa em A1:A8 (RF-05 a RF-07)
 '   - PriceTable_EstadoIdentificacao  : identificada / herdada / ausente (RF-03)
 '   - PriceTable_TentarRecuperarIdentificacao : último .csv (spec-011, RF-13)
+'   - PriceTable_AoAbrirDemonstrativo : Workbook_Open (recuperação, herança e
+'                                       nova revisão silenciosa; RF-13/14/17)
+'   - PriceTable_AoFecharDemonstrativo : Workbook_BeforeClose (cancela o
+'                                       temporizador da barra de status)
 '   - PriceTable_DefinirIdentificacao : gravação sem formulário (Engine, RF-18)
 '   - PriceTable_Obter*               : leitura dos nomes definidos cfg_*
-' Fora deste lote (spec-010, Steps 6 e 8): PriceTable_AoAbrirDemonstrativo
-'   (Workbook_Open, RF-13/RF-14/RF-17), PriceTable_NovaRevisao e
+' Fora deste lote (spec-010, Step 8): PriceTable_NovaRevisao e
 '   PriceTable_AntesDeSalvar (RF-19).
 ' Integrações (specs 011 e 008): chamadas por Application.Run, qualificadas
 '   pelo nome deste arquivo, para o projeto compilar e funcionar antes delas
@@ -82,6 +85,8 @@ Private m_ModoTeste As Boolean                  ' testes: sem MsgBox
 Private m_UltimaMensagem As String              ' testes: última mensagem
 Private m_IntegracaoOk As Boolean               ' resultado da última integração
 Private m_DependenciaAvisada As String          ' spec ausente já avisada nesta ação
+Private m_TextoStatus As String                 ' mensagem do RF-13 na barra de status
+Private m_HoraLimpezaStatus As Date             ' hora do Application.OnTime pendente (0 = nenhum)
 
 ' ==============================================================================
 ' MACROS DOS BOTÕES
@@ -416,6 +421,96 @@ Public Function PriceTable_TentarRecuperarIdentificacao(ByRef outNome As String,
 End Function
 
 ' ==============================================================================
+' Procedimento: PriceTable_AoAbrirDemonstrativo (pipeline 3.6, Step 6)
+' Finalidade: Chamado por Workbook_Open. Nunca exibe formulário nem MsgBox e
+'             nunca propaga erro: qualquer falha encerra a rotina em silêncio,
+'             porque nada aqui pode impedir a abertura do arquivo.
+'   Identificada : nova revisão na mesma pasta atualiza a origem em silêncio
+'                  (RF-17) e a caixa é sincronizada com a revisão atual
+'                  (sem a linha de confirmação).
+'   Herdada      : a caixa ganha a linha "(confirme a identificação)" (RF-14).
+'   Ausente      : sem nome e sem número gravados, recupera o .csv mais recente
+'                  deste demonstrativo (spec-011, RF-13), grava, recria a caixa
+'                  e avisa na barra de status por 5 segundos.
+' Gravar os nomes e a caixa marca o arquivo como alterado (intencional: salvar
+' ao fechar torna a recuperação permanente).
+' ==============================================================================
+Public Sub PriceTable_AoAbrirDemonstrativo()
+    Dim estadoExcel As Variant
+    Dim caminho As String
+    Dim nome As String, numero As String, frete As String
+    Dim cotacao As Double
+
+    On Error GoTo Sai
+
+    ' 1. Só arquivos locais salvos
+    caminho = ThisWorkbook.Path
+    If Len(caminho) = 0 Or LCase$(Left$(caminho, 4)) = "http" Then GoTo Sai
+
+    estadoExcel = CapturarEstadoExcel()
+    Application.ScreenUpdating = False
+
+    ' 2. Estado da identificação
+    Select Case PriceTable_EstadoIdentificacao()
+        Case ID_IDENTIFICADA
+            ' RF-17: origem em outro arquivo da mesma pasta (Salvar como -> REVn)
+            If StrComp(LerNomeDefinido(NOME_CFG_ORIGEM), ThisWorkbook.FullName, vbTextCompare) <> 0 Then
+                Call GravarNomeDefinido(NOME_CFG_ORIGEM, ThisWorkbook.FullName)
+            End If
+            Call PriceTable_SincronizarCaixaIdentificacao(PriceTable_ObterNomeTabela(), PriceTable_ObterNumeroTabela(), _
+                                                          PriceTable_ObterTipoFrete(), False)
+
+        Case ID_HERDADA
+            ' RF-14: a origem só muda quando o usuário confirmar (guarda do RF-10)
+            Call PriceTable_SincronizarCaixaIdentificacao(PriceTable_ObterNomeTabela(), PriceTable_ObterNumeroTabela(), _
+                                                          PriceTable_ObterTipoFrete(), True)
+
+        Case ID_AUSENTE
+            ' RF-13: só sem nome e sem número gravados
+            If Len(PriceTable_ObterNomeTabela()) = 0 And Len(PriceTable_ObterNumeroTabela()) = 0 Then
+                If PriceTable_TentarRecuperarIdentificacao(nome, numero, frete, cotacao) Then
+                    If PriceTable_IdentificacaoValida(nome, numero, frete) Then
+                        Call GravarIdentificacao(nome, numero, frete, cotacao, True)
+                        Call PriceTable_SincronizarCaixaIdentificacao(nome, numero, frete, False)
+                        Call MostrarNaBarraDeStatus("Identifica" & ChrW(231) & ChrW(227) & "o recuperada da " & ChrW(250) & _
+                                                    "ltima precifica" & ChrW(231) & ChrW(227) & "o salva: " & nome & _
+                                                    " n" & ChrW(186) & " " & numero)
+                    End If
+                End If
+            End If
+    End Select
+
+Sai:
+    Err.Clear
+    Call RestaurarEstadoExcel(estadoExcel)
+End Sub
+
+' Workbook_BeforeClose: um Application.OnTime pendente reabriria o arquivo
+' depois de fechado; cancela o temporizador e limpa a mensagem, se ainda for a
+' nossa. Nunca gera erro.
+Public Sub PriceTable_AoFecharDemonstrativo()
+    On Error Resume Next
+    If m_HoraLimpezaStatus <> 0 Then
+        Application.OnTime EarliestTime:=m_HoraLimpezaStatus, Procedure:=ProcedimentoLimpezaStatus(), Schedule:=False
+        m_HoraLimpezaStatus = 0
+    End If
+    Call PriceTable_LimparBarraDeStatus
+    On Error GoTo 0
+End Sub
+
+' Alvo do Application.OnTime (Public: o OnTime não enxerga procedimento
+' Private). Só limpa se a barra ainda mostrar a mensagem do RF-13.
+Public Sub PriceTable_LimparBarraDeStatus()
+    On Error Resume Next
+    If Len(m_TextoStatus) > 0 Then
+        If CStr(Application.StatusBar) = m_TextoStatus Then Application.StatusBar = False
+    End If
+    m_TextoStatus = vbNullString
+    m_HoraLimpezaStatus = 0
+    On Error GoTo 0
+End Sub
+
+' ==============================================================================
 ' Leitura dos nomes definidos (Input Contract 01). Nunca geram erro.
 ' ==============================================================================
 Public Function PriceTable_ObterNomeTabela() As String
@@ -737,6 +832,18 @@ Private Sub RestaurarEstadoExcel(ByVal estado As Variant)
     Application.Cursor = estado(3)
     On Error GoTo 0
 End Sub
+
+' Mensagem na barra de status, limpa depois de 5 segundos (RF-13).
+Private Sub MostrarNaBarraDeStatus(ByVal texto As String)
+    Application.StatusBar = texto
+    m_TextoStatus = texto
+    m_HoraLimpezaStatus = Now + TimeSerial(0, 0, 5)
+    Application.OnTime m_HoraLimpezaStatus, ProcedimentoLimpezaStatus()
+End Sub
+
+Private Function ProcedimentoLimpezaStatus() As String
+    ProcedimentoLimpezaStatus = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!PriceTable_LimparBarraDeStatus"
+End Function
 
 ' Mensagem do Critério 7.
 Private Function MsgDependencia(ByVal specDona As String) As String

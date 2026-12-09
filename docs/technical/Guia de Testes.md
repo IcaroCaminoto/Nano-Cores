@@ -95,7 +95,7 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Demonstrativo | `RunCostPackageContractTests` | 009 |
 | Demonstrativo | `RunCostPackageIntegrationTests` (aceita o caminho da base sintética como argumento) | 009 |
 | Ambos | `RunPriceTablePureContractTests` | 010 |
-| Demonstrativo | `RunPriceTableUiContractTests` (guarda e devolve a identificação e a caixa que já existirem) | 010 |
+| Demonstrativo | `RunPriceTableUiContractTests` (guarda e devolve a identificação e a caixa que já existirem; inclui a abertura do demonstrativo, testes 21 e 22, que exigem o arquivo salvo em pasta local) | 010 |
 | Demonstrativo | `RunPdfCoreContractTests` | 008 |
 | Engine | `RunEngineInfraContractTests` (aceita o caminho da base sintética de log como argumento) | 013 |
 
@@ -202,7 +202,7 @@ Interface da identificação da precificação: botão **Salvar Precificação**
 **O que ainda não funciona (esperado):**
 
 - O `.csv`, a lista de precificações e o PDF dependem das specs 011 e 008. Até lá, essas etapas mostram a mensagem de dependência e a identificação continua gravada.
-- A recuperação na abertura e a cópia para outra pasta (Step 6) e o botão Nova revisão (Step 8) ainda não foram implementados.
+- A recuperação na abertura e a cópia para outra pasta (Step 6) foram implementadas no lote B (roteiro abaixo). O botão Nova revisão (Step 8) ainda não foi implementado.
 
 **Diferenças em relação à spec:**
 
@@ -211,6 +211,53 @@ Interface da identificação da precificação: botão **Salvar Precificação**
 - Se a coluna A estiver oculta, a caixa é sincronizada com a coluna reexibida por um instante, para ficar ancorada na largura certa.
 
 Ao terminar, mande o resumo do `RunAllTests`, ou as linhas `[FAIL]` e o ponto em que a compilação parou, se parar.
+
+---
+
+## spec-010, lote B (Step 6) e testes do Step 9: roteiro de 2026-12-09
+
+Abertura do demonstrativo: recuperação da identificação, herança por cópia para outra pasta e nova revisão silenciosa (RF-13, RF-14 e RF-17). Roda só no **Demonstrativo de teste**, e o arquivo precisa estar **salvo numa pasta local** (o `Workbook_Open` não age em arquivo novo nem na nuvem).
+
+**Instalar:**
+
+1. Reimporte, por terem sido alterados:
+   - `src/vba/reports/services/mod_PriceTable_UiAdapter.bas`;
+   - `src/vba/reports/services/tst_PriceTable_UiContractTests.bas`.
+2. Abra **ThisWorkbook** (Editor VBA) e cole as duas rotinas de `src/vba/pricing/services/workbook_Open.vb` (`Workbook_Open` e `Workbook_BeforeClose`). Se o arquivo já tiver uma das duas, copie só a linha `Call PriceTable_...` para dentro da existente.
+3. Rode **Depurar > Compilar VBAProject**.
+4. Rode `RunAllTests`. `RunPriceTableUiContractTests` agora inclui os testes 21 e 22 (Critérios 12 e 13 e a barra de status). Os testes de interface fazem [SKIP] se o arquivo nunca foi salvo.
+
+**Testes manuais**, depois de salvar o demonstrativo numa pasta como `...\Paraná\1002 - Demais Regiões\1002 - PR - DEMAIS REGIÕES - REV1.xlsm`:
+
+- **Critério 10:** identifique a precificação (Salvar Precificação), salve, feche e reabra. Nome, número, frete e caixa continuam lá, sem formulário na abertura.
+- **Critério 13:** "Salvar como" `... - REV2.xlsm` na mesma pasta (o bloqueio do Salvar como é do Step 8, então por enquanto ele ainda funciona). Reabra a REV2: nenhum formulário nem aviso, a caixa mostra `... · REV2`.
+- **Critério 12:** copie o arquivo para a pasta `...\Paraná\1004 - Curitiba e Região Metropolitana\` com o nome `1004 - PR - CURITIBA E RM - REV1.xlsm` e abra a cópia. A caixa ganha a linha `(confirme a identificação)`. Em Opções > Gerar Tabela de Preços aparece o aviso do RF-14 e o formulário abre com número `1004` e nome `CURITIBA E RM`. Depois de confirmar, a linha some.
+- **Critério 11 (só com a spec-011 instalada):** identifique e salve o `.csv`, feche **sem salvar** o `.xlsm` e reabra. A caixa e os nomes voltam do `.csv` mais recente deste demonstrativo e a barra de status mostra "Identificação recuperada da última precificação salva: ..." por cerca de 5 segundos. Sem a spec-011 a abertura não pode dar erro nem aviso.
+- Ao fechar o arquivo logo depois de abrir, ele não pode reabrir sozinho (o `Workbook_BeforeClose` cancela o temporizador da barra de status).
+
+Ao abrir um demonstrativo identificado, o Excel passa a perguntar se quer salvar na hora de fechar: a abertura regrava origem e caixa (spec, seção 3.6).
+
+**O que ainda não funciona (esperado):**
+
+- Bloqueio de "Salvar como" e botão Nova revisão (Step 8, depende do Module 1 da spec-012): Critério 20.
+- A recuperação (Critério 11) depende da spec-011.
+
+**Diferenças em relação à spec:**
+
+- `LimparBarraDeStatus` virou `PriceTable_LimparBarraDeStatus` e é **Public**: o `Application.OnTime` não encontra procedimento Private.
+- Acrescentados `PriceTable_AoFecharDemonstrativo` e o `Workbook_BeforeClose` no `workbook_Open.vb`: sem eles, fechar o arquivo dentro dos 5 segundos faria o `OnTime` pendente reabri-lo.
+- A recuperação na abertura exige nome **e** número vazios (RF-13), e não apenas o estado "ausente": com identificação parcial, nada é recuperado nem gravado.
+
+**Auditoria do Step 9 (skill `code-spec-validator`), situação em 2026-12-09:**
+
+| Estágio | Resultado |
+|---|---|
+| 1. Contratos e assinaturas | `PriceTable_AoAbrirDemonstrativo`, nomes `cfg_*`, `ID_*` e snippet conferem com a spec; desvios listados acima. |
+| 2. Escopo e referências soltas | Sem `TODO` nem stub. Único acréscimo fora da spec: `PriceTable_AoFecharDemonstrativo`, justificado acima. |
+| 3. Resiliência e estado do Excel | `PriceTable_AoAbrirDemonstrativo` nunca propaga erro e restaura `ScreenUpdating`, `EnableEvents` e `Calculation` em todas as saídas (teste 21x). Spec-011 ausente não gera erro nem mensagem (teste 21q a 21t). |
+| 4. Testes automáticos | Critérios 2, 3, 4, 5, 7, 8, 12, 13, 14 a 19 cobertos. **Não executados no Excel/Windows ainda** (escritos no Mac): teste 21 e 22. Pendentes: 20 (Step 8); 1, 6, 10 e 11 são manuais. |
+
+Ao terminar, mande o resumo do `RunAllTests` ou as linhas `[FAIL]` e o ponto em que a compilação parou, se parar.
 
 ---
 

@@ -10,14 +10,16 @@ Attribute VB_Name = "tst_PriceTable_UiContractTests"
 '         * Critério 15 (faixas e avisos, parte pura);
 '         * Safezone do Step 1 (nome inválido, texto da caixa, ordenação);
 '         * Critério 17, parte pura (validação e formatação da cotação).
-'   - RunPriceTableUiContractTests : adapter e formulários (Steps 2 a 5 e
-'       parte dos Steps 6 e 7), no demonstrativo:
+'   - RunPriceTableUiContractTests : adapter e formulários (Steps 2 a 7),
+'       no demonstrativo:
 '         * Critérios 2, 3, 4, 5, 7 e 8 (caixa, integração ausente, tempo);
+'         * Critérios 12 e 13 (abertura: cópia para outra pasta e nova
+'           revisão silenciosa, por PriceTable_AoAbrirDemonstrativo);
 '         * Critérios 15, 16, 17 e 18 (formulários, sem Show);
 '         * Critério 19 (PriceTable_DefinirIdentificacao) e estado do RF-03.
 '       Guarda e devolve os nomes cfg_*, a caixa e a coluna A.
-'     Ainda sem teste automático: Critérios 1, 6 e 10 a 13 (manuais, ver o
-'     Guia de Testes) e 20 (Step 8).
+'     Ainda sem teste automático: Critérios 1, 6, 10 e 11 (manuais, ver o
+'     Guia de Testes; o 11 só roda com a spec-011 instalada) e 20 (Step 8).
 ' Execução: Editor VBA > Janela Imediata (Ctrl+G) >
 '             RunPriceTablePureContractTests
 '             RunPriceTableUiContractTests
@@ -595,6 +597,7 @@ End Sub
 ' formulários frmSalvarPrecificacao e frmSelecionarPrecificacao.
 '   - Critério 2 (geometria), 3 (formatação), 4 (ocultar a coluna A),
 '     5 (sem duplicar), 7 (integração ausente), 8 (performance),
+'     12 e 13 (abertura do demonstrativo),
 '     15 e 16 (formulário), 17 (cotação), 18 (campos da geração),
 '     19 (DefinirIdentificacao) e o estado do RF-03.
 '   - Os formulários são carregados sem Show: o teste muda os controles e
@@ -633,6 +636,8 @@ Public Sub RunPriceTableUiContractTests()
     UiTest_18_FormSalvar
     UiTest_19_FormSelecionar
     UiTest_20_Performance
+    UiTest_21_AoAbrirDemonstrativo
+    UiTest_22_BarraDeStatus
 
     On Error GoTo 0
     Call RestaurarIdentificacao
@@ -1077,6 +1082,113 @@ Private Sub UiTest_20_Performance()
         Unload frm
         Verificar dt < 0.5, "20c abrir frmSelecionarPrecificacao < 0,5 s (" & Format$(dt, "0.000") & " s)"
     End If
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 21: PriceTable_AoAbrirDemonstrativo (Step 6, Critérios 12 e 13)
+' Não abre formulário nem mensagem; a recuperação com o .csv (Critério 11)
+' depende da spec-011 e é manual.
+' ------------------------------------------------------------------------------
+Private Sub UiTest_21_AoAbrirDemonstrativo()
+    Dim sep As String
+    Dim origemOutra As String
+    Dim n As String, nu As String, fr As String
+    Dim co As Double
+    Dim sUpd As Boolean, sEv As Boolean, sCalc As Long
+    Dim comparaOrigem As Boolean
+
+    If Len(ThisWorkbook.Path) = 0 Or LCase$(Left$(ThisWorkbook.Path, 4)) = "http" Then
+        Debug.Print " [SKIP] 21 arquivo nunca salvo ou na nuvem: Workbook_Open nao age"
+        Exit Sub
+    End If
+    sep = Application.PathSeparator
+    comparaOrigem = (Len(ThisWorkbook.FullName) <= 250)
+    sUpd = Application.ScreenUpdating: sEv = Application.EnableEvents: sCalc = Application.Calculation
+    PriceTable_DefinirModoTeste True
+
+    ' --- Critério 13: nova revisão na mesma pasta, em silêncio (RF-17) ---
+    Call PriceTable_DefinirIdentificacao("TABELA R", "1002", "CIF")
+    GravarCfg NOME_CFG_ORIGEM, ThisWorkbook.Path & sep & "1002 - PR - TABELA R - REV1.xlsm"
+    Call ApagarCaixas
+    PriceTable_AoAbrirDemonstrativo
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_IDENTIFICADA, "21a nova revisao: identificada"
+    If comparaOrigem Then
+        VerificarIgual RefersToDe(NOME_CFG_ORIGEM), "=""" & Replace(ThisWorkbook.FullName, """", """""") & """", _
+                       "21b origem atualizada para o arquivo atual"
+    End If
+    Verificar Not CaixaAtual() Is Nothing, "21c caixa recriada na abertura"
+    VerificarIgual TextoCaixa(), PriceTable_TextoIdentificacao("TABELA R", "1002", "PR", "CIF", RevisaoAtual()), _
+                   "21d caixa com a revisao do arquivo atual"
+    Verificar InStr(1, TextoCaixa(), "(confirme", vbTextCompare) = 0, "21e sem linha de confirmacao"
+    VerificarIgual PriceTable_UltimaMensagem(), vbNullString, "21f nenhuma mensagem exibida"
+
+    PriceTable_AoAbrirDemonstrativo
+    VerificarIgual ContarCaixas(), 1, "21g abrir de novo: uma unica caixa"
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_IDENTIFICADA, "21h abrir de novo: continua identificada"
+
+    ' --- Critério 12: cópia para a pasta de outra tabela (RF-14) ---
+    origemOutra = ThisWorkbook.Path & sep & "outra pasta" & sep & ThisWorkbook.Name
+    GravarCfg NOME_CFG_ORIGEM, origemOutra
+    PriceTable_AoAbrirDemonstrativo
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_HERDADA, "21i outra pasta: herdada"
+    Verificar InStr(1, TextoCaixa(), "(confirme a identifica" & ChrW(231) & ChrW(227) & "o)", vbTextCompare) > 0, _
+              "21j caixa com a linha (confirme a identificacao)"
+    VerificarIgual TextoCaixa(), PriceTable_TextoIdentificacao("TABELA R", "1002", "PR", "CIF", RevisaoAtual(), True), _
+                   "21k texto da caixa herdada"
+    VerificarIgual RefersToDe(NOME_CFG_ORIGEM), "=""" & Replace(origemOutra, """", """""") & """", _
+                   "21l origem mantida ate o usuario confirmar"
+    VerificarIgual ContarCaixas(), 1, "21m herdada: uma unica caixa"
+    VerificarIgual PriceTable_UltimaMensagem(), vbNullString, "21n nenhuma mensagem exibida"
+
+    ' Depois da confirmação (mesma gravação do formulário): linha some, origem = arquivo atual
+    Call PriceTable_DefinirIdentificacao("TABELA R", "1002", "CIF")
+    VerificarIgual PriceTable_EstadoIdentificacao(), ID_IDENTIFICADA, "21o confirmada: identificada"
+    Verificar InStr(1, TextoCaixa(), "(confirme", vbTextCompare) = 0, "21p confirmada: linha de confirmacao some"
+
+    ' --- Sem identificação: nada é criado e nada falha ---
+    Call LimparIdentificacao
+    If PriceTable_TentarRecuperarIdentificacao(n, nu, fr, co) Then
+        Debug.Print " [SKIP] 21 spec-011 instalada: recuperacao testada a mao (Criterio 11)"
+    Else
+        PriceTable_AoAbrirDemonstrativo
+        VerificarIgual PriceTable_EstadoIdentificacao(), ID_AUSENTE, "21q sem identificacao nem .csv: continua ausente"
+        VerificarIgual RefersToDe(NOME_CFG_NOME), AUSENTE, "21r nada gravado"
+        Verificar CaixaAtual() Is Nothing, "21s nenhuma caixa criada"
+        VerificarIgual PriceTable_UltimaMensagem(), vbNullString, "21t nenhuma mensagem exibida"
+    End If
+
+    ' Identificação parcial (só o nome): a recuperação não roda e nada muda
+    GravarCfg NOME_CFG_NOME, "PARCIAL"
+    PriceTable_AoAbrirDemonstrativo
+    VerificarIgual PriceTable_ObterNomeTabela(), "PARCIAL", "21u parcial: nome mantido"
+    VerificarIgual PriceTable_ObterNumeroTabela(), vbNullString, "21v parcial: numero continua vazio"
+    Verificar CaixaAtual() Is Nothing, "21w parcial: nenhuma caixa criada"
+
+    ' Estado do Excel (Critério 9)
+    Verificar Application.ScreenUpdating = sUpd And Application.EnableEvents = sEv And Application.Calculation = sCalc, _
+              "21x ScreenUpdating, EnableEvents e Calculation restaurados"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 22: barra de status e fechamento (RF-13, Step 6)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_22_BarraDeStatus()
+    Dim antes As Variant
+
+    antes = Application.StatusBar
+
+    ' Sem mensagem própria pendente, limpar e fechar não tocam na barra
+    Application.StatusBar = "teste spec-010"
+    PriceTable_LimparBarraDeStatus
+    VerificarIgual CStr(Application.StatusBar), "teste spec-010", "22a barra de outro processo preservada"
+    PriceTable_AoFecharDemonstrativo
+    VerificarIgual CStr(Application.StatusBar), "teste spec-010", "22b AoFechar sem temporizador: nao toca na barra"
+
+    Application.StatusBar = False
+    PriceTable_AoFecharDemonstrativo
+    Verificar CStr(Application.StatusBar) = "False", "22c AoFechar com a barra vazia: sem erro"
+
+    If VarType(antes) = vbString Then Application.StatusBar = CStr(antes) Else Application.StatusBar = False
 End Sub
 
 ' ------------------------------------------------------------------------------
