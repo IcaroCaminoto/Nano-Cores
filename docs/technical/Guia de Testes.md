@@ -97,6 +97,7 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Ambos | `RunPriceTablePureContractTests` | 010 |
 | Demonstrativo | `RunPriceTableUiContractTests` (guarda e devolve a identificação e a caixa que já existirem; inclui a abertura do demonstrativo, testes 21 e 22, que exigem o arquivo salvo em pasta local) | 010 |
 | Demonstrativo | `RunPdfCoreContractTests` | 008 |
+| Demonstrativo | `RunPriceTableCsvContractTests` (formato do `.csv`: nomes, serialização, gravação e leitura; usa uma pasta temporária em `%TEMP%`, apagada no fim; os testes de disco exigem o Excel do Windows) | 011 |
 | Engine | `RunEngineInfraContractTests` (aceita o caminho da base sintética de log como argumento) | 013 |
 
 Ordem recomendada: contratos (em memória), depois integração (base sintética), depois regressão das specs anteriores do mesmo arquivo. O `RunAllTests` já segue essa ordem.
@@ -258,6 +259,74 @@ Ao abrir um demonstrativo identificado, o Excel passa a perguntar se quer salvar
 | 4. Testes automáticos | Critérios 2, 3, 4, 5, 7, 8, 12, 13, 14 a 19 cobertos. Rodado no Windows em 2026-12-09: interface 163/164; a falha (22c) era do próprio teste: ele lia `Application.StatusBar` como se fosse sempre `False` (Boolean), mas essa leitura muda com a plataforma e o idioma (no macOS volta como texto, e `CStr(False)` dá `"Falso"` em português). O teste agora usa o auxiliar `BarraPertenceAoExcel`, que aceita as duas formas, e devolve a barra ao Excel no fim, em vez de gravar o texto `"FALSE"` nela. As rotinas de produção não dependem do tipo, porque só comparam com a própria mensagem. Reteste no mesmo dia: 164/164. Pendentes: 20 (Step 8); 1, 6, 10 e 11 são manuais. |
 
 Ao terminar, mande o resumo do `RunAllTests` ou as linhas `[FAIL]` e o ponto em que a compilação parou, se parar.
+
+---
+
+## spec-011, lote 1 (Steps 1 e 2): roteiro de 2026-12-09
+
+Formato do `.csv` da precificação, no módulo puro `mod_PriceTable_CsvService`: nome do arquivo, pasta `.csv`, serialização (layouts 1 e 2), checksum, gravação UTF-8 e leitura validada. **Ainda não foi compilado nem rodado**: foi escrito no macOS (conferido só por análise estrutural e por uma réplica em Python do parser). Roda no **Demonstrativo de teste**, mas não toca na `CfPcfic`, na `TabelaCustos` nem em base nenhuma. Os testes que gravam e leem arquivo usam `ADODB.Stream`, então exigem o **Excel do Windows** (no macOS aparecem como `[SKIP]`).
+
+**Instalar:**
+
+1. Importe, por serem novos:
+   - `src/vba/reports/services/mod_PriceTable_CsvService.bas`;
+   - `src/vba/reports/services/tst_PriceTable_PersistenceContractTests.bas`.
+2. Reimporte `src/vba/shared/tests/tst_RunAll.bas` (uma linha nova).
+3. Rode **Depurar > Compilar VBAProject**.
+4. Rode `RunAllTests` (ou só `RunPriceTableCsvContractTests`). O teste cria `%TEMP%\nc_spec011_<data e hora>` e apaga a pasta no fim, mesmo se houver erro. Não precisa de pasta `data\` nem de base sintética.
+
+**O que conferir na saída:**
+
+- A linha `[INFO]` mostra o separador decimal do Windows (`,` em pt-BR) e se o `ADODB.Stream` existe. Nenhuma linha `[SKIP]` deve aparecer no Windows.
+- As linhas `[PERF]` mostram os tempos reais: leitura de 2.000 linhas, `LerMetadados` desse arquivo e serializar + gravar 2.000 linhas. Só a gravação tem limite na spec (Critério 10, menos de 1,0 s) e vira asserção (17a).
+- Resultado esperado: cerca de 220 asserções, todas `[PASS]`.
+
+**Testes manuais (opcionais):**
+
+- **Critério 9 em en-US:** mude **Região > Formato** do Windows para Inglês (Estados Unidos), reabra o Excel e rode `RunPriceTableCsvContractTests` de novo. O resultado tem de ser o mesmo (o formato é invariante), e a linha `[INFO]` passa a mostrar `.`. Volte a região para Português (Brasil) depois.
+- **Abrir um arquivo gravado:** os arquivos do teste são apagados. Para olhar um, rode na Janela Imediata `PriceTable_GravarTextoUtf8 Environ$("TEMP") & "\exemplo.csv", "#versao;1" & vbCrLf & "codigo;descricao" & vbCrLf`, abra no Bloco de Notas e confira que ele reconhece UTF-8 com BOM; depois apague o arquivo.
+
+**Cobertura por critério (teste automático):**
+
+| Critério | Teste | Observação |
+|---|---|---|
+| 1 (pasta sob demanda) | 09a a 09h | só `PriceTable_GarantirPasta`; a pasta `.csv` do demonstrativo vem no lote 3 |
+| 2 (nome único) | 01, 09i a 09n | `/ : _` no nome, mesmo segundo gera `-2`, `-3`; nada sobrescrito (10h) |
+| 3 (fidelidade dos preços) | 04a, 11h, 12n | 2.000 linhas, layouts 1 e 2 |
+| 4 (checksum) | 06, 11p, 13u a 13x | adulterado dispara 1114; tolerância de 0,01 |
+| 5 (contagem) | 02m, 11e, 13w | `#registros` = linhas = `qtd_produtos` (a coluna do catálogo é do lote 2) |
+| 6 (sigilo) | 05a a 05d | colunas do cabeçalho; o catálogo é conferido no lote 2 |
+| 6D e 6E (regime e layout 2027) | 03, 12, 14a a 14h, 13e | `#versao;3` dispara 1111; arquivo 1.3 é lido sem erro |
+| 9 (ida e volta) | 11, 12 | metadados e registros idênticos; roda no idioma atual do Windows |
+| 10 (gravação) | 17a | catálogo e listagem ficam para os lotes 2 e 3 |
+| Erros 1111 a 1114 | 13 | incluindo o número da linha na mensagem do 1112 |
+
+**O que ainda não existe (esperado):**
+
+- `PriceTable_SalvarInstantaneo`, `PriceTable_ListarPrecificacoes`, `PriceTable_RecuperarIdentificacao` e `PriceTable_SincronizarCatalogo` (adapter, lote 3). A spec-010 continua mostrando "depende da spec-011" até lá.
+- Catálogo central, `DB_FILE_TABELAS_PRECOS` e a fixture `gen_mock_tabelas_precos.py` (lote 2). `Ado_AbrirConexaoExcelEscrita` e `Ado_Executar` já existem no `mod_AdoExcel` (vieram com a spec-013) e serão conferidos contra a spec no lote 2.
+- `PriceTable_MontarListaOrdenada`, `PriceTable_BuscarUltimaDoDemonstrativo` e `OrdenarListaPorDataDesc`: a spec as coloca no Step 5.
+
+**Decisões e diferenças em relação à spec:**
+
+- `#registros` e `#checksum_preco_final_caixa` são **sempre recalculados** pelo serializador a partir das linhas: o valor que vier no dicionário de metadados é ignorado nesses dois campos. O adapter calcula os dois também, com a mesma função, para o catálogo.
+- O layout 1 **não grava** `#municipio_ibge` (o exemplo do Output Contract não o traz). O layout 2 grava sempre, vazio quando não há município. O leitor devolve a chave vazia quando ela não existe.
+- `PriceTable_LerCsv`, além do que a spec lista: contagem de linhas diferente de `#registros` dispara **1114** (arquivo cortado ou editado); `#registros` ou `#checksum_preco_final_caixa` ausentes disparam **1111**; valor numérico inválido (inclusive com vírgula decimal) dispara **1112**, para nunca virar `0` em silêncio. Sem registros, `outRegistros` volta `Empty` e a função devolve 0.
+- Quebra de linha dentro de um campo entre aspas (descrição com Alt+Enter) é preservada na ida e volta. Um arquivo com LF no lugar de CRLF também é lido.
+- `PriceTable_ListarArquivosValidos` devolve `Array(caminho, nome, numero, momento)` por arquivo. A revisão será lida pelo adapter (lote 3), só dos arquivos que não estiverem no catálogo.
+- Data e hora do nome saem de aritmética de datas, arredondadas ao segundo mais próximo, e não de `Format$`: não dependem da região do Windows. No lote 3, o adapter captura `Now` uma vez e usa a mesma conversão no nome e em `#salvo_em`.
+- `SanitizarParte` troca também os caracteres de controle por `-`, além dos citados na spec.
+
+**Auditoria (skill `code-spec-validator`), situação em 2026-12-09, antes do teste no Windows:**
+
+| Estágio | Resultado |
+|---|---|
+| 1. Contratos e assinaturas | As 10 rotinas públicas dos Steps 1 e 2 (Module 1) seguem as assinaturas da spec (seção 4). Layouts 1 e 2, posições do Integration Contract 03 e erros 1104 e 1111 a 1114 conferem com as seções 2 e 4. Desvios listados acima. |
+| 2. Escopo e referências soltas | Sem `TODO` nem stub. Rotinas do Step 5 ficam de fora de propósito. O módulo não usa `Range`, `Worksheet`, `Application`, `ThisWorkbook` nem `MsgBox`. |
+| 3. Resiliência e estado do Excel | Matriz vazia, zero registros, arquivo vazio, pasta ausente e campos vazios têm tratamento e teste. O módulo não mexe em `ScreenUpdating`, `EnableEvents` nem `Calculation` (o `tst_RunAll` confere). |
+| 4. Testes automáticos | Escritos e registrados no `tst_RunAll`; **ainda não compilados nem rodados no Windows**. Conferências feitas fora do Excel: balanço de blocos e variáveis não declaradas por script, e a lógica do parser e da notação numérica replicada em Python. |
+
+Ao terminar, mande o resumo do `RunAllTests` (ou só do `RunPriceTableCsvContractTests`), as linhas `[FAIL]` e `[PERF]`, e o ponto em que a compilação parou, se parar.
 
 ---
 

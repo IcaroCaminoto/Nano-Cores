@@ -49,6 +49,7 @@ Private Function RegistroDeTestes() As Variant
         "DEMONSTRATIVO|RunCostPackageIntegrationTests|spec-009|Pacote de custos: integracao (base sintetica)", _
         "AMBOS|RunPriceTablePureContractTests|spec-010|Tabela de precos: contratos puros", _
         "DEMONSTRATIVO|RunPriceTableUiContractTests|spec-010|Tabela de precos: identificacao, caixa e formularios", _
+        "DEMONSTRATIVO|RunPriceTableCsvContractTests|spec-011|Precificacao salva: formato .csv (lote 1)", _
         "DEMONSTRATIVO|RunPdfCoreContractTests|spec-008|Nucleo de PDF: contratos", _
         "ENGINE|RunEngineInfraContractTests|spec-013|Infra do Engine: envelope, catalogo, despachante e log")
 End Function

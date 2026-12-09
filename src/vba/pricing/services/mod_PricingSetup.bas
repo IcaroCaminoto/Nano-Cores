@@ -103,6 +103,7 @@ Public Sub Setup_CriarBotaoSalvarPrecificacao()
     End If
 
     botao.Name = FORMA_SALVAR_PRECIFICACAO
+    
     botao.TextFrame2.TextRange.Text = textoBotao
     If Not opcoes Is Nothing Then Call CopiarFormatacaoTexto(opcoes, botao)
 
