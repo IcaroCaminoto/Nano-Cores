@@ -40,7 +40,7 @@ Public Sub RunEngineInfraContractTests(Optional ByVal caminhoFixture As String =
     Dim errNum As Long, errDesc As String
 
     Zerar
-    Debug.Print "Iniciando testes de contrato da spec-013 (Steps 2, 3 e 5)..."
+    TstLog "Iniciando testes de contrato da spec-013 (Steps 2, 3 e 5)..."
     On Error GoTo Falha
     PrepararPastaTemporaria
 
@@ -367,7 +367,7 @@ Private Sub Test_10_ErroDeDespachoEEstado()
 
     Set resp = ExecutarTeste(AlvoTeste("TesteEco_AlvoQueFalha"), "teste.eco@1.0", Dic("Texto", "a"), cat)
     VerificarIgual resp("Etapa"), "despacho", "C14 erro n" & ChrW(227) & "o tratado no alvo: Etapa despacho"
-    Debug.Print "   C14 ErrorCode recebido do alvo que falha: " & resp("ErrorCode") & " (" & resp("ErrorMessage") & ")"
+    TstLog "   C14 ErrorCode recebido do alvo que falha: " & resp("ErrorCode") & " (" & resp("ErrorMessage") & ")"
     Verificar resp("ErrorCode") = 1250 Or resp("ErrorCode") = 1004, _
               "C14 erro n" & ChrW(227) & "o tratado no alvo: ErrorCode 1250 (ou 1004, se o Application.Run trocar o n" & ChrW(250) & "mero)"
 
@@ -439,7 +439,7 @@ Private Sub Test_13_LogFixtureSemDuplicar(ByVal caminhoFixture As String)
 
     If Len(caminhoFixture) = 0 Then caminhoFixture = LocalizarFixture()
     If Len(caminhoFixture) = 0 Then
-        Debug.Print " [SKIP] " & FIXTURE_LOG & " n" & ChrW(227) & "o encontrado (rode tests/fixtures/gen_mock_log.py " & _
+        TstLog " [SKIP] " & FIXTURE_LOG & " n" & ChrW(227) & "o encontrado (rode tests/fixtures/gen_mock_log.py " & _
                     "ou passe o caminho como argumento)."
         Exit Sub
     End If
@@ -496,7 +496,7 @@ Private Sub Test_14_Desempenho()
     Next k
     media = (Timer - t0) / REPETICOES
     If media < 0 Then media = media + 86400# / REPETICOES
-    Debug.Print "   C13 m" & ChrW(233) & "dia por requisi" & ChrW(231) & ChrW(227) & "o de 50 campos: " & Format$(media, "0.0000") & " s"
+    TstLog "   C13 m" & ChrW(233) & "dia por requisi" & ChrW(231) & ChrW(227) & "o de 50 campos: " & Format$(media, "0.0000") & " s"
     VerificarIgual k, REPETICOES + 1, "C13 50 campos v" & ChrW(225) & "lidos em todas as repeti" & ChrW(231) & ChrW(245) & "es"
     Verificar media < 0.05, "C13 montar + validar + serializar 50 campos < 0,05 s"
 End Sub
@@ -797,10 +797,10 @@ Private Sub Verificar(ByVal condicao As Boolean, ByVal nomeTeste As String)
     m_Total = m_Total + 1
     If condicao Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste
+        TstLog "![FAIL] " & nomeTeste
     End If
 End Sub
 
@@ -808,28 +808,28 @@ Private Sub VerificarIgual(ByVal obtido As Variant, ByVal esperado As Variant, B
     m_Total = m_Total + 1
     If IsObject(obtido) Or IsObject(esperado) Then
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | objeto onde se esperava valor"
+        TstLog "![FAIL] " & nomeTeste & " | objeto onde se esperava valor"
     ElseIf IsNull(obtido) Or IsNull(esperado) Then
         If IsNull(obtido) And IsNull(esperado) Then
             m_Passou = m_Passou + 1
-            Debug.Print " [PASS] " & nomeTeste
+            TstLog " [PASS] " & nomeTeste
         Else
             m_Falhou = m_Falhou + 1
-            Debug.Print "![FAIL] " & nomeTeste & " | valor nulo"
+            TstLog "![FAIL] " & nomeTeste & " | valor nulo"
         End If
     ElseIf CStr(obtido) = CStr(esperado) Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
     End If
 End Sub
 
 Private Sub Resumo(ByVal titulo As String)
-    Debug.Print "=========================================================="
-    Debug.Print titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
-    Debug.Print "=========================================================="
+    TstLog "=========================================================="
+    TstLog titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
+    TstLog "=========================================================="
     If m_Falhou > 0 Then
         Err.Raise vbObjectError + 999, "tst_Engine_InfraContractTests", _
                   m_Falhou & " asser" & ChrW(231) & ChrW(227) & "o(" & ChrW(245) & "es) falharam. Veja a Janela Imediata."

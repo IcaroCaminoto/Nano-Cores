@@ -51,10 +51,10 @@ Private Sub Verificar(ByVal condicao As Boolean, ByVal nomeTeste As String)
     m_Total = m_Total + 1
     If condicao Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste
+        TstLog "![FAIL] " & nomeTeste
     End If
 End Sub
 
@@ -62,16 +62,16 @@ Private Sub VerificarIgual(ByVal obtido As Variant, ByVal esperado As Variant, B
     m_Total = m_Total + 1
     If IsEmpty(obtido) And IsEmpty(esperado) Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     ElseIf IsEmpty(obtido) Or IsEmpty(esperado) Then
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
     ElseIf CStr(obtido) = CStr(esperado) Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
     End If
 End Sub
 
@@ -79,17 +79,17 @@ Private Sub VerificarAprox(ByVal obtido As Double, ByVal esperado As Double, ByV
     m_Total = m_Total + 1
     If Abs(obtido - esperado) <= 0.0000001 Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado ~[" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado ~[" & esperado & "] obtido: [" & obtido & "]"
     End If
 End Sub
 
 Private Sub Resumo(ByVal titulo As String)
-    Debug.Print "=========================================================="
-    Debug.Print titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
-    Debug.Print "=========================================================="
+    TstLog "=========================================================="
+    TstLog titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
+    TstLog "=========================================================="
     If m_Falhou > 0 Then
         Err.Raise vbObjectError + 999, "tst_PriceTable_UiContractTests", _
                   "Uma ou mais assercoes contratuais da SPEC-010 falharam."
@@ -160,7 +160,7 @@ End Function
 ' ==============================================================================
 Public Sub RunPriceTablePureContractTests()
     Zerar
-    Debug.Print "--- AUDITORIA DE CONTRATOS PUROS (SPEC-010) ---"
+    TstLog "--- AUDITORIA DE CONTRATOS PUROS (SPEC-010) ---"
 
     Test_01_FaixasPorEstado
     Test_02_EstadoDaUfEExportacao
@@ -609,7 +609,7 @@ Public Sub RunPriceTableUiContractTests()
     Dim errNum As Long, errDesc As String, errSrc As String
 
     Zerar
-    Debug.Print "--- AUDITORIA DE CONTRATOS DE INTERFACE (SPEC-010) ---"
+    TstLog "--- AUDITORIA DE CONTRATOS DE INTERFACE (SPEC-010) ---"
 
     If AbaTeste() Is Nothing Then
         Verificar False, "00 tabela " & TABELA_PRECIFICACAO & " encontrada (rode no demonstrativo)"
@@ -647,7 +647,7 @@ Public Sub RunPriceTableUiContractTests()
 Falha:
     errNum = Err.Number: errDesc = Err.Description: errSrc = Err.Source
     Call RestaurarIdentificacao
-    Debug.Print "![ERRO] " & errNum & ": " & errDesc
+    TstLog "![ERRO] " & errNum & ": " & errDesc
     Err.Raise errNum, errSrc, errDesc
 End Sub
 
@@ -684,7 +684,7 @@ Private Sub UiTest_11_DefinirIdentificacao()
     If Len(ThisWorkbook.Path) > 0 Then
         VerificarIgual PriceTable_EstadoIdentificacao(), ID_IDENTIFICADA, "11o estado: identificada"
     Else
-        Debug.Print " [SKIP] 11o arquivo nunca salvo: estado identificado depende da pasta"
+        TstLog " [SKIP] 11o arquivo nunca salvo: estado identificado depende da pasta"
     End If
 
     Verificar Not CaixaAtual() Is Nothing, "11p caixa criada"
@@ -707,7 +707,7 @@ Private Sub UiTest_12_GeometriaEFormatacao()
 
     Set ws = AbaTeste()
     If ws.Columns(1).Hidden Then
-        Debug.Print " [SKIP] 12 coluna A oculta: geometria nao conferida"
+        TstLog " [SKIP] 12 coluna A oculta: geometria nao conferida"
     Else
         Call PriceTable_DefinirIdentificacao("TABELA GEOMETRIA", "1002", "CIF")
         Set shp = CaixaAtual()
@@ -746,7 +746,7 @@ Private Sub UiTest_13_OcultarColunaA()
 
     Set ws = AbaTeste()
     If ws.Columns(1).Hidden Then
-        Debug.Print " [SKIP] 13 coluna A ja estava oculta"
+        TstLog " [SKIP] 13 coluna A ja estava oculta"
         Exit Sub
     End If
 
@@ -821,7 +821,7 @@ Private Sub UiTest_15_EstadoDaIdentificacao()
     Dim sep As String
 
     If Len(ThisWorkbook.Path) = 0 Then
-        Debug.Print " [SKIP] 15 arquivo nunca salvo: o estado depende da pasta"
+        TstLog " [SKIP] 15 arquivo nunca salvo: o estado depende da pasta"
         Exit Sub
     End If
     sep = Application.PathSeparator
@@ -1098,7 +1098,7 @@ Private Sub UiTest_21_AoAbrirDemonstrativo()
     Dim comparaOrigem As Boolean
 
     If Len(ThisWorkbook.Path) = 0 Or LCase$(Left$(ThisWorkbook.Path, 4)) = "http" Then
-        Debug.Print " [SKIP] 21 arquivo nunca salvo ou na nuvem: Workbook_Open nao age"
+        TstLog " [SKIP] 21 arquivo nunca salvo ou na nuvem: Workbook_Open nao age"
         Exit Sub
     End If
     sep = Application.PathSeparator
@@ -1148,7 +1148,7 @@ Private Sub UiTest_21_AoAbrirDemonstrativo()
     ' --- Sem identificação: nada é criado e nada falha ---
     Call LimparIdentificacao
     If PriceTable_TentarRecuperarIdentificacao(n, nu, fr, co) Then
-        Debug.Print " [SKIP] 21 spec-011 instalada: recuperacao testada a mao (Criterio 11)"
+        TstLog " [SKIP] 21 spec-011 instalada: recuperacao testada a mao (Criterio 11)"
     Else
         PriceTable_AoAbrirDemonstrativo
         VerificarIgual PriceTable_EstadoIdentificacao(), ID_AUSENTE, "21q sem identificacao nem .csv: continua ausente"

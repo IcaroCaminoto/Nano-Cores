@@ -48,7 +48,48 @@ git diff main --stat
 
 Só os arquivos listados precisam ser reinstalados.
 
-## 4. Instalar o código (Editor VBA, Alt+F11)
+## 4. Instalar o código e rodar os testes pelo script (recomendado)
+
+O `tools/run_vba_tests.ps1` faz os passos 4 e 5 de uma vez e devolve o resultado pelo git:
+
+1. atualiza a branch `testes` (`git pull --ff-only`);
+2. abre a cópia de teste no Excel com os eventos desligados, então o `Workbook_Open` não roda;
+3. reinstala todo `.bas`/`.cls` de `src/vba` que já existe no arquivo, importa os de `tools/vba_modulos.txt` que ainda faltam e troca o código dos UserForms (`frm_*.vb`);
+4. salva a cópia e roda `RunAllTests`;
+5. grava `tests/results/ultimo-<host>.log` e faz commit e push **só desse log**.
+
+**Uma vez por máquina:**
+
+- No Excel de teste: Arquivo > Opções > Central de Confiabilidade > Configurações da Central de Confiabilidade > Configurações de Macro > **"Confiar no acesso ao modelo de objeto do projeto do VBA"**. Essa opção deixa programas alterarem código VBA; ative-a só no Windows de teste.
+- No Editor VBA: Ferramentas > Opções > Geral > **"Interromper em erros não tratados"** (ver abaixo).
+- O repositório clonado na branch `testes`, e a cópia de teste do `.xlsm` **fora** da pasta do repositório.
+
+**Primeira execução** (o caminho fica guardado em `tools/run_vba_tests.local.json`, que não vai para o git):
+
+```
+powershell -ExecutionPolicy Bypass -File tools\run_vba_tests.ps1 -Arquivo "C:\Testes\Demonstrativo de Precificacao.xlsm"
+```
+
+**Próximas vezes**, na raiz do repositório:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\run_vba_tests.ps1
+powershell -ExecutionPolicy Bypass -File tools\run_vba_tests.ps1 -Hospedeiro ENGINE
+```
+
+O `-ExecutionPolicy Bypass` vale só para esse comando e não muda a configuração do Windows.
+
+Opções: `-ManterAberto` deixa o Excel aberto para os testes manuais; `-SemEnviar` não faz commit do log; `-SemGit` não usa o git; `-SemImportar` só roda os testes; `-NaoSalvar` não salva a cópia depois de instalar.
+
+**O que o script não faz:**
+
+- Não instala `sheet_*.vb` nem `workbook_*.vb`, que são colados em módulos de aba e no `ThisWorkbook`. Ele lista esses arquivos no log e avisa quando algum **mudou** desde a última execução; nesse caso, cole à mão como na tabela abaixo.
+- Não compila o projeto antes, porque o Excel não oferece isso por automação. Um erro de compilação aparece numa janela quando o `RunAllTests` começa: clique OK, e o log registra o erro e o ponto em que o cursor do Editor VBA parou.
+- Não roda o `Workbook_Open`. Se uma spec precisa dele, teste-o à mão (por exemplo com `-ManterAberto`, fechando e abrindo o arquivo).
+
+O console mostra o resumo e as linhas `[FAIL]` e `[PERF]`. Termina com código 0 quando tudo passou e 1 quando houve falha, ausência ou erro.
+
+## 4b. Instalar o código à mão (Editor VBA, Alt+F11)
 
 | Tipo | Como instalar |
 |---|---|
@@ -336,3 +377,5 @@ Ao terminar, mande o resumo do `RunAllTests` (ou só do `RunPriceTableCsvContrac
 - [ ] Testes de integração usando uma base sintética gerada por `tests/fixtures/gen_*.py`.
 - [ ] **Uma linha nova em `RegistroDeTestes`** (`src/vba/shared/tests/tst_RunAll.bas`), no formato `"HOST|Macro|spec-NNN|Descrição"`, e uma linha na tabela do passo 5 deste guia.
 - [ ] Linha `Instalação:` no cabeçalho de todo `.vb`.
+- [ ] Todo módulo, classe ou UserForm novo ganha uma linha em `tools/vba_modulos.txt` (`HOST|caminho`), para o script importá-lo na primeira vez.
+- [ ] Os módulos de teste imprimem com `TstLog` (do `tst_RunAll`), não com `Debug.Print`, para a saída chegar ao log do script.

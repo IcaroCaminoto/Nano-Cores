@@ -14,6 +14,12 @@ Attribute VB_Name = "tst_RunAll"
 '             RunAllTests                      (host detectado pelo nome)
 '             RunAllTests "ENGINE"             (forca o host)
 '             RunAllTests "DEMONSTRATIVO"
+'           ou pelo script tools\run_vba_tests.ps1, que passa tambem o
+'           caminho de um arquivo de log (2o argumento).
+' Log: os modulos de teste imprimem por TstLog, que escreve na Janela
+'   Imediata e, durante um RunAllTests com caminhoLog, tambem no arquivo
+'   (acrescenta linhas, em ANSI). Por isso este modulo tem de estar
+'   importado em todo arquivo que tenha modulos tst_*.
 ' Pre-requisito: Ferramentas > Opcoes > Geral > "Interromper em erros nao
 '   tratados". Com "Interromper em todos os erros" o depurador para dentro
 '   do teste em vez de devolver o erro para este modulo.
@@ -33,6 +39,8 @@ Private Const ST_FALHA As String = "FALHA"
 Private Const ST_AUSENTE As String = "AUSENTE"
 
 Private Const ERR_MACRO_INEXISTENTE As Long = 1004
+
+Private mCaminhoLog As String
 
 ' ------------------------------------------------------------------------------
 ' Registro: uma linha por ponto de entrada de teste (Public Sub sem argumentos
@@ -57,7 +65,8 @@ End Function
 ' ==============================================================================
 ' Ponto de entrada
 ' ==============================================================================
-Public Sub RunAllTests(Optional ByVal hostForcado As String = vbNullString)
+Public Sub RunAllTests(Optional ByVal hostForcado As String = vbNullString, _
+                       Optional ByVal caminhoLog As String = vbNullString)
     Dim host As String
     Dim registro As Variant
     Dim partes() As String
@@ -67,21 +76,23 @@ Public Sub RunAllTests(Optional ByVal hostForcado As String = vbNullString)
     Dim linhas As String
     Dim nOk As Long, nFalha As Long, nAusente As Long, nIgnorado As Long
 
+    mCaminhoLog = Trim$(caminhoLog)
     host = UCase$(Trim$(hostForcado))
     If Len(host) = 0 Then host = DetectarHost()
     If host <> HOST_ENGINE And host <> HOST_DEMO And host <> HOST_AMBOS Then
+        mCaminhoLog = vbNullString
         Err.Raise vbObjectError + 998, "tst_RunAll", _
                   "Host invalido: '" & hostForcado & "'. Use ENGINE, DEMONSTRATIVO ou AMBOS."
     End If
 
-    Debug.Print String$(58, "#")
-    Debug.Print "RunAllTests | " & ThisWorkbook.Name & " | host: " & host & _
+    TstLog String$(58, "#")
+    TstLog "RunAllTests | " & ThisWorkbook.Name & " | host: " & host & _
                 " | " & Format$(Now, "yyyy-mm-dd hh:nn:ss")
     If host = HOST_AMBOS Then
-        Debug.Print "(nome do arquivo nao indica o host: rodando o registro inteiro;" & _
+        TstLog "(nome do arquivo nao indica o host: rodando o registro inteiro;" & _
                     " testes do outro arquivo vao aparecer como AUSENTE)"
     End If
-    Debug.Print String$(58, "#")
+    TstLog String$(58, "#")
 
     registro = RegistroDeTestes()
     For i = LBound(registro) To UBound(registro)
@@ -101,15 +112,16 @@ Public Sub RunAllTests(Optional ByVal hostForcado As String = vbNullString)
         End If
     Next i
 
-    Debug.Print ""
-    Debug.Print String$(58, "=")
-    Debug.Print "RESUMO RunAllTests (" & host & ")" & linhas
-    Debug.Print String$(58, "-")
-    Debug.Print " OK: " & nOk & " | Falhas: " & nFalha & " | Ausentes: " & nAusente & _
+    TstLog ""
+    TstLog String$(58, "=")
+    TstLog "RESUMO RunAllTests (" & host & ")" & linhas
+    TstLog String$(58, "-")
+    TstLog " OK: " & nOk & " | Falhas: " & nFalha & " | Ausentes: " & nAusente & _
                 " | Fora deste arquivo: " & nIgnorado
-    Debug.Print " Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base;" & _
+    TstLog " Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base;" & _
                 " confira antes de dar a spec por testada."
-    Debug.Print String$(58, "=")
+    TstLog String$(58, "=")
+    mCaminhoLog = vbNullString
 
     If nFalha > 0 Or nAusente > 0 Then
         Err.Raise vbObjectError + 999, "tst_RunAll", _
@@ -132,8 +144,8 @@ Private Function ExecutarTeste(ByVal macroNome As String, ByRef detalhe As Strin
     evAntes = Application.EnableEvents
     calcAntes = Application.Calculation
 
-    Debug.Print ""
-    Debug.Print ">>> " & macroNome
+    TstLog ""
+    TstLog ">>> " & macroNome
     t0 = Timer
 
     On Error Resume Next
@@ -161,7 +173,7 @@ Private Function ExecutarTeste(ByVal macroNome As String, ByRef detalhe As Strin
     If numErro = ERR_MACRO_INEXISTENTE And InStr(1, descErro, macroNome, vbTextCompare) > 0 Then
         ExecutarTeste = ST_AUSENTE
         detalhe = "macro n" & ChrW(227) & "o encontrada (m" & ChrW(243) & "dulo n" & ChrW(227) & "o importado?)"
-        Debug.Print "![AUSENTE] " & macroNome & " | " & descErro
+        TstLog "![AUSENTE] " & macroNome & " | " & descErro
     ElseIf numErro <> 0 Then
         ExecutarTeste = ST_FALHA
         detalhe = detalhe & " | erro " & numErro & ": " & descErro
@@ -188,3 +200,20 @@ End Function
 Private Function PertenceAoHost(ByVal hostTeste As String, ByVal hostAtual As String) As Boolean
     PertenceAoHost = (hostAtual = HOST_AMBOS) Or (hostTeste = HOST_AMBOS) Or (hostTeste = hostAtual)
 End Function
+
+' ------------------------------------------------------------------------------
+' Saida dos testes: Janela Imediata e, quando houver, o arquivo de log.
+' Abre, acrescenta e fecha a cada linha, para o log ficar completo mesmo que
+' um teste derrube a execucao no meio. Falha ao gravar nao interrompe o teste.
+' ------------------------------------------------------------------------------
+Public Sub TstLog(Optional ByVal texto As String = vbNullString)
+    Dim arq As Integer
+    Debug.Print texto
+    If Len(mCaminhoLog) = 0 Then Exit Sub
+    On Error Resume Next
+    arq = FreeFile
+    Open mCaminhoLog For Append As #arq
+    Print #arq, texto
+    Close #arq
+    On Error GoTo 0
+End Sub

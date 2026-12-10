@@ -38,10 +38,10 @@ Private Sub Verificar(ByVal condicao As Boolean, ByVal nomeTeste As String)
     m_Total = m_Total + 1
     If condicao Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste
+        TstLog "![FAIL] " & nomeTeste
     End If
 End Sub
 
@@ -49,10 +49,10 @@ Private Sub VerificarIgual(ByVal obtido As Variant, ByVal esperado As Variant, B
     m_Total = m_Total + 1
     If CStr(obtido) = CStr(esperado) Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
     End If
 End Sub
 
@@ -60,17 +60,17 @@ Private Sub VerificarAprox(ByVal obtido As Double, ByVal esperado As Double, ByV
     m_Total = m_Total + 1
     If Abs(obtido - esperado) <= 0.0001 Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado ~[" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado ~[" & esperado & "] obtido: [" & obtido & "]"
     End If
 End Sub
 
 Private Sub Resumo(ByVal titulo As String)
-    Debug.Print "=========================================================="
-    Debug.Print titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
-    Debug.Print "=========================================================="
+    TstLog "=========================================================="
+    TstLog titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
+    TstLog "=========================================================="
     If m_Falhou > 0 Then
         Err.Raise vbObjectError + 999, "tst_PriceList_ContractTests", _
                   "Uma ou mais assercoes contratuais da SPEC-008 falharam."
@@ -82,7 +82,7 @@ End Sub
 ' ==============================================================================
 Public Sub RunPdfCoreContractTests()
     Zerar
-    Debug.Print "--- AUDITORIA DE CONTRATOS (SPEC-008 / STEP 2: NUCLEO DE PDF) ---"
+    TstLog "--- AUDITORIA DE CONTRATOS (SPEC-008 / STEP 2: NUCLEO DE PDF) ---"
 
     Test_Larguras_Carga
     Test_W1252_Escapar_Num

@@ -26,10 +26,10 @@ Public Sub AssertEqual(ByVal actual As Variant, ByVal expected As Variant, ByVal
     TotalTests = TotalTests + 1
     If actual = expected Then
         PassedTests = PassedTests + 1
-        Debug.Print " [PASS] " & testName
+        TstLog " [PASS] " & testName
     Else
         FailedTests = FailedTests + 1
-        Debug.Print "![FAIL] " & testName & " | Esperado: [" & expected & "] mas obteve: [" & actual & "]"
+        TstLog "![FAIL] " & testName & " | Esperado: [" & expected & "] mas obteve: [" & actual & "]"
     End If
 End Sub
 
@@ -37,18 +37,18 @@ Public Sub AssertDoubleApprox(ByVal actual As Double, ByVal expected As Double, 
     TotalTests = TotalTests + 1
     If Abs(actual - expected) <= tolerance Then
         PassedTests = PassedTests + 1
-        Debug.Print " [PASS] " & testName
+        TstLog " [PASS] " & testName
     Else
         FailedTests = FailedTests + 1
-        Debug.Print "![FAIL] " & testName & " | Esperado ~[" & expected & "] +/- " & tolerance & " mas obteve: [" & actual & "]"
+        TstLog "![FAIL] " & testName & " | Esperado ~[" & expected & "] +/- " & tolerance & " mas obteve: [" & actual & "]"
     End If
 End Sub
 
 Public Sub PrintTestSummary()
-    Debug.Print "=========================================================="
-    Debug.Print "EXECUÇÃO DE TESTES CONCLUÍDA: " & TotalTests & " Asserções Executadas."
-    Debug.Print " Aprovados: " & PassedTests & " | Falhas: " & FailedTests
-    Debug.Print "=========================================================="
+    TstLog "=========================================================="
+    TstLog "EXECUÇÃO DE TESTES CONCLUÍDA: " & TotalTests & " Asserções Executadas."
+    TstLog " Aprovados: " & PassedTests & " | Falhas: " & FailedTests
+    TstLog "=========================================================="
     If FailedTests > 0 Then
         Err.Raise vbObjectError + 999, "tst_CostEngine_ContractTests", _
                   "Uma ou mais asserções contratuais falharam durante a auditoria da SPEC-003!"
@@ -60,7 +60,7 @@ End Sub
 ' ==============================================================================
 Public Sub RunAllCostEngineContractTests()
     ResetTestCounters
-    Debug.Print "--- AUDITORIA DE CONTRATOS (SPEC-003) ---"
+    TstLog "--- AUDITORIA DE CONTRATOS (SPEC-003) ---"
     
     Test_01_MovingAverage_90DayBoundaryCalculation
     Test_02_Snapshot_LatestUpdateIsolation

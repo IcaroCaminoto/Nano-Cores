@@ -37,10 +37,10 @@ Private Sub Verificar(ByVal condicao As Boolean, ByVal nomeTeste As String)
     m_Total = m_Total + 1
     If condicao Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste
+        TstLog "![FAIL] " & nomeTeste
     End If
 End Sub
 
@@ -48,16 +48,16 @@ Private Sub VerificarIgual(ByVal obtido As Variant, ByVal esperado As Variant, B
     m_Total = m_Total + 1
     If IsEmpty(obtido) And IsEmpty(esperado) Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     ElseIf IsEmpty(obtido) Or IsEmpty(esperado) Then
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
     ElseIf CStr(obtido) = CStr(esperado) Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado: [" & esperado & "] obtido: [" & obtido & "]"
     End If
 End Sub
 
@@ -65,17 +65,17 @@ Private Sub VerificarAprox(ByVal obtido As Double, ByVal esperado As Double, ByV
     m_Total = m_Total + 1
     If Abs(obtido - esperado) <= 0.0001 Then
         m_Passou = m_Passou + 1
-        Debug.Print " [PASS] " & nomeTeste
+        TstLog " [PASS] " & nomeTeste
     Else
         m_Falhou = m_Falhou + 1
-        Debug.Print "![FAIL] " & nomeTeste & " | Esperado ~[" & esperado & "] obtido: [" & obtido & "]"
+        TstLog "![FAIL] " & nomeTeste & " | Esperado ~[" & esperado & "] obtido: [" & obtido & "]"
     End If
 End Sub
 
 Private Sub Resumo(ByVal titulo As String)
-    Debug.Print "=========================================================="
-    Debug.Print titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
-    Debug.Print "=========================================================="
+    TstLog "=========================================================="
+    TstLog titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
+    TstLog "=========================================================="
     If m_Falhou > 0 Then
         Err.Raise vbObjectError + 999, "tst_CostPackage_ContractTests", _
                   "Uma ou mais assercoes contratuais da SPEC-009 falharam."
@@ -116,7 +116,7 @@ End Function
 ' ==============================================================================
 Public Sub RunCostPackageContractTests()
     Zerar
-    Debug.Print "--- AUDITORIA DE CONTRATOS (SPEC-009) ---"
+    TstLog "--- AUDITORIA DE CONTRATOS (SPEC-009) ---"
 
     Test_01_NomeDaAbaOledb
     Test_02_FiltroDeDominio
@@ -401,7 +401,7 @@ Private Sub Test_11_CabecalhoNoPageSetup()
     On Error GoTo 0
 
     If errNum <> 0 Then
-        Debug.Print " [SKIP] 11 PageSetup indisponivel (sem impressora instalada?)"
+        TstLog " [SKIP] 11 PageSetup indisponivel (sem impressora instalada?)"
     Else
         Call AtualizarCabecalhoImpressao(ws, "Custo_MM_90D_20261101_1200")
         VerificarIgual ws.PageSetup.RightHeader, "Custos: Custo_MM_90D_20261101_1200", "11a formato literal no quadrante direito"
@@ -432,15 +432,15 @@ Public Sub RunCostPackageIntegrationTests(Optional ByVal caminhoFixture As Strin
     Dim pacotes As Collection
 
     Zerar
-    Debug.Print "--- INTEGRACAO ADO (SPEC-009) com base sintetica ---"
+    TstLog "--- INTEGRACAO ADO (SPEC-009) com base sintetica ---"
 
     caminho = caminhoFixture
     If Len(caminho) = 0 Then caminho = LocalizarFixture()
     If Len(caminho) = 0 Then
-        Debug.Print " [SKIP] mock_Cerulean_DB_Custos.xlsx nao encontrado. Passe o caminho como argumento."
+        TstLog " [SKIP] mock_Cerulean_DB_Custos.xlsx nao encontrado. Passe o caminho como argumento."
         Exit Sub
     End If
-    Debug.Print " Base sintetica: " & caminho
+    TstLog " Base sintetica: " & caminho
 
     ' I1: descoberta via OpenSchema + filtro de dominio
     Set pacotes = ListarPacotesCustosDisponiveis(caminho)

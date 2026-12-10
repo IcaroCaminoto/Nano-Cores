@@ -1,0 +1,56 @@
+# Modulos que cada arquivo de teste TEM de ter (usado por tools/run_vba_tests.ps1).
+#
+# Formato: HOST|caminho a partir da raiz do repositorio
+#   HOST = DEMONSTRATIVO, ENGINE ou AMBOS
+#
+# Como o script decide o que instalar:
+#   - todo .bas/.cls de src/vba cujo nome (Attribute VB_Name) ja existe no
+#     arquivo e reinstalado, esteja ou nao nesta lista;
+#   - todo UserForm de src/vba/**/frm_*.vb que ja existe no arquivo tem o
+#     codigo substituido;
+#   - os itens desta lista que ainda NAO existem no arquivo sao importados
+#     (UserForms sao criados vazios e recebem o codigo).
+# Quem cria um modulo novo acrescenta uma linha aqui (ver o checklist do
+# docs/technical/Guia de Testes.md). Os sheet_*.vb e workbook_*.vb nunca sao
+# instalados pelo script: ele so avisa quando mudaram.
+
+# Infra comum
+AMBOS|src/vba/shared/tests/tst_RunAll.bas
+AMBOS|src/vba/shared/common/mod_AppExecution.bas
+AMBOS|src/vba/shared/common/mod_Config.bas
+AMBOS|src/vba/shared/data/mod_AdoExcel.bas
+
+# spec-010 (camada pura, usada nos dois arquivos)
+AMBOS|src/vba/reports/domain/mod_PriceTable_Regioes.bas
+AMBOS|src/vba/reports/services/mod_PriceTable_ParamService.bas
+AMBOS|src/vba/reports/services/tst_PriceTable_UiContractTests.bas
+
+# spec-009
+DEMONSTRATIVO|src/vba/pricing/services/mod_Pricing_CostPackageService.bas
+DEMONSTRATIVO|src/vba/pricing/services/mod_PricingPacoteCustos.bas
+DEMONSTRATIVO|src/vba/pricing/services/tst_CostPackage_ContractTests.bas
+DEMONSTRATIVO|src/vba/pricing/ui/frm_PacoteCustos.vb
+
+# spec-010 (interface)
+DEMONSTRATIVO|src/vba/pricing/services/mod_PricingSetup.bas
+DEMONSTRATIVO|src/vba/reports/services/mod_PriceTable_UiAdapter.bas
+DEMONSTRATIVO|src/vba/reports/ui/frm_SalvarPrecificacao.vb
+DEMONSTRATIVO|src/vba/reports/ui/frm_SelecionarPrecificacao.vb
+
+# spec-008 (nucleo de PDF)
+DEMONSTRATIVO|src/vba/shared/pdf/mod_Pdf_Fontes.bas
+DEMONSTRATIVO|src/vba/shared/pdf/cls_PdfDocumento.cls
+DEMONSTRATIVO|src/vba/reports/services/tst_PriceList_ContractTests.bas
+
+# spec-011
+DEMONSTRATIVO|src/vba/reports/services/mod_PriceTable_CsvService.bas
+DEMONSTRATIVO|src/vba/reports/services/tst_PriceTable_PersistenceContractTests.bas
+
+# spec-013 (Engine)
+ENGINE|src/vba/shared/lib/JsonConverter.bas
+ENGINE|src/vba/shared/dto/mod_Dto_Envelope.bas
+ENGINE|src/vba/shared/dto/mod_Dto_Catalogo.bas
+ENGINE|src/vba/engine/services/mod_Engine_Despachante.bas
+ENGINE|src/vba/engine/services/mod_Engine_SetupInfra.bas
+ENGINE|src/vba/engine/data/mod_Engine_Log.bas
+ENGINE|src/vba/engine/services/tst_Engine_InfraContractTests.bas
