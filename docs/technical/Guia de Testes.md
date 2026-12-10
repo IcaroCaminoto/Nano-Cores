@@ -373,6 +373,7 @@ Ao terminar, mande o resumo do `RunAllTests` (ou só do `RunPriceTableCsvContrac
 
 - O módulo de teste se chamava `tst_PriceTable_PersistenceContractTests` (39 caracteres). O VBA aceita no máximo 31, e o Excel o importou como `Módulo1`. Ele passou a se chamar **`tst_PriceTable_CsvContractTests`**; a spec cita o nome antigo. O script agora recusa nomes com mais de 31 caracteres e remove o `Módulo1` que sobrou da importação.
 - **10l** falhou: `ADODB.Stream.WriteText` não aceita texto vazio, e `PriceTable_GravarTextoUtf8` disparava 1104. Com texto vazio, a rotina passa a gravar só o BOM, em modo binário (o 10m confere os 3 bytes).
+- **16f** falhou na terceira execução: o teste convertia o metadado `"60.75"` com `CDbl`, que no Windows em português lê o ponto como milhar (6075). Passou a usar `Val`, como o 11p. Era erro do teste, não do módulo; as outras 223 asserções passaram, e os tempos ficaram em 0,203 s (leitura de 2.000 linhas), 0,016 s (`LerMetadados`) e 0,125 s (gravar 2.000 linhas, limite de 1,0 s).
 - A falha do 10l interrompeu o `RunAllTests` inteiro, porque um erro levantado numa macro chamada por `Application.Run` não volta para quem chamou. Os módulos de teste passaram a sinalizar falha com `TstFalhar` (ver o checklist).
 
 ---

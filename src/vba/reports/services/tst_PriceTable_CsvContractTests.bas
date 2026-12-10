@@ -1366,7 +1366,7 @@ Private Sub Test_16_QuebraDeLinhaNoCampo()
     VerificarIgual regs(2, 2), "Linha X" & vbCrLf & "Linha Y", "16c quebra CRLF dentro do campo preservada"
     VerificarIgual regs(3, 1), "A3", "16d o registro seguinte continua intacto"
     VerificarAprox CDbl(regs(2, 11)), 20.25, "16e preco do registro com quebra"
-    VerificarAprox CDbl(lidoMeta("checksum_preco_final_caixa")), 60.75, "16f checksum 10.5 + 20.25 + 30"
+    VerificarAprox Val(CStr(lidoMeta("checksum_preco_final_caixa"))), 60.75, "16f checksum 10.5 + 20.25 + 30"
 End Sub
 
 ' ------------------------------------------------------------------------------
