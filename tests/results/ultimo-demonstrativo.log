@@ -1,18 +1,24 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 11:46:18
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 13:38:30
 Arquivo: dev_Demonstrativo de precificação.xlsm
-Commit: 2f6a6f2 Corrige o teste 16f da spec-011: checksum lido com Val
+Commit: 7ce062b Implementa spec-011 lote 2 (Steps 3 e 4): ADO e catálogo central
 ##########################################################
 
+  fixture: gen_mock_custos.py ok
+  fixture: gen_mock_log.py ok
+  fixture: gen_mock_tabelas_precos.py ok
+
 INSTALAÇÃO
-  36 reinstalado(s), 0 novo(s).
+  novo: mod_PriceTable_CatalogRepo (src/vba/reports/data/mod_PriceTable_CatalogRepo.bas)
+  novo: tst_PriceTable_CatalogTests (src/vba/reports/services/tst_PriceTable_CatalogTests.bas)
+  36 reinstalado(s), 2 novo(s).
   manual: src/vba/pricing/services/sheet_AreaCartoes.vb (sem mudança)
   manual: src/vba/pricing/services/sheet_TabelaCustos.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_BeforePrint.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_Open.vb (sem mudança)
 
 ##########################################################
-RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 11:46:22
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 13:38:35
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -124,7 +130,36 @@ EXECUÇÃO CONCLUÍDA (SPEC-009 / contratos): 99 asserções | Aprovadas: 99 | F
 
 >>> RunCostPackageIntegrationTests
 --- INTEGRACAO ADO (SPEC-009) com base sintetica ---
- [SKIP] mock_Cerulean_DB_Custos.xlsx nao encontrado. Passe o caminho como argumento.
+ Base sintetica: C:\Users\icaro\Documents\NanoCores\tests\fixtures\mock_Cerulean_DB_Custos.xlsx
+ [PASS] I1a somente os 3 pacotes validos da base
+ [PASS] I1b ordem: MM_ULT
+ [PASS] I1c ordem: MM_90D
+ [PASS] I1d ordem: EX
+ [PASS] I2a usa Custo_Medio_Familia (e nao Custo_Medio_SKU)
+ [PASS] I2b segundo SKU
+ [PASS] I2c custo em branco -> 0,00
+ [PASS] I2d custo negativo -> 0,00
+ [PASS] I2e custo texto -> 0,00
+ [PASS] I2f custo inteiro
+ [PASS] I2g SKU duplicado: vale a primeira ocorrencia
+ [PASS] I2h SKU com apostrofo (parametro, sem quebrar o SQL)
+ [PASS] I2i SKU fora do pacote nao aparece
+ [PASS] I2j tres alertas (branco, negativo, texto)
+ [PASS] I2k um SKU sem custo no pacote
+ [PASS] I3a outro pacote MM devolve o custo dele
+ [PASS] I3b SKU igual nos dois pacotes
+ [PASS] I4a usa Custo_Final_Engenharia (e nao Custo_Medio_SKU)
+ [PASS] I4b codigo numerico na base comparado como texto
+ [PASS] I4c SKU so existente no EX
+ [PASS] I5a 45 SKUs (2 consultas: 40 + 5) todos encontrados
+ [PASS] I5b primeiro SKU do primeiro lote
+ [PASS] I5c ultimo SKU do primeiro lote
+ [PASS] I5d primeiro SKU do segundo lote
+ [PASS] I5e ultimo SKU do segundo lote
+ [PASS] I6a aba que nao existe mais sobe vbObjectError+903
+==========================================================
+INTEGRAÇÃO CONCLUÍDA (SPEC-009 / ADO): 26 asserções | Aprovadas: 26 | Falhas: 0
+==========================================================
 
 >>> RunPriceTablePureContractTests
 --- AUDITORIA DE CONTRATOS PUROS (SPEC-010) ---
@@ -439,7 +474,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19v item escolhido pelo usuario
  [PASS] 19w condicao vazia volta a 30 dias
  [PASS] 19x Cancelar: nenhum arquivo
- [PASS] 20a sincronizar a caixa < 0,2 s (0,000 s)
+ [PASS] 20a sincronizar a caixa < 0,2 s (0,016 s)
  [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,016 s)
  [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,016 s)
  [PASS] 21a nova revisao: identificada
@@ -599,7 +634,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 10k pasta inexistente dispara 1104
  [PASS] 10l texto vazio grava sem erro
  [PASS] 10m arquivo vazio = so o BOM (3 bytes)
- [PERF] leitura de 2000 linhas: 0,141 s
+ [PERF] leitura de 2000 linhas: 0,172 s
  [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
  [PASS] 11b matriz com N linhas
  [PASS] 11c matriz com 14 posicoes
@@ -693,7 +728,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 15m linha com # depois do cabecalho nao vira metadado
  [PASS] 15n LerCsv desse mesmo arquivo e recusado
  [PASS] 15o valor entre aspas com ; e aspas duplicadas
- [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,020 s
+ [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,000 s
  [PASS] 15p leitura parcial do arquivo grande
  [PASS] 16a 3 registros apesar das quebras dentro dos campos
  [PASS] 16b quebra LF dentro do campo preservada
@@ -701,10 +736,149 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 16d o registro seguinte continua intacto
  [PASS] 16e preco do registro com quebra
  [PASS] 16f checksum 10.5 + 20.25 + 30
- [PERF] serializar e gravar 2.000 linhas: 0,121 s | 199 KB
+ [PERF] serializar e gravar 2.000 linhas: 0,098 s | 199 KB
  [PASS] 17a gravar o .csv de 2.000 linhas leva menos de 1,0 s (Criterio 10)
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Falhas: 0
+==========================================================
+
+>>> RunPriceTableCatalogContractTests
+--- AUDITORIA DE CONTRATOS (SPEC-011 / lote 2: ADO e catálogo) ---
+ [INFO] provedor ACE: disponível
+ [PASS] 01a DB_FILE_TABELAS_PRECOS no mod_Config
+ [PASS] 01b aba do catálogo
+ [PASS] 01c 21 colunas (Output Contract 02)
+ [PASS] 01d primeira coluna
+ [PASS] 01e caminho_csv na 10ª posição
+ [PASS] 01f última coluna
+ [PASS] 01g sem coluna repetida
+ [PASS] 01h nenhuma coluna de custo, frete, acordo, comissão, outros ou margem (Critério 6)
+ [PASS] 02a 5,15 vira 5.15
+ [PASS] 02b 0,5 vira 0.5 (zero à esquerda)
+ [PASS] 02c sem separador de milhar
+ [PASS] 02d inteiro
+ [PASS] 02e data e hora
+ [PASS] 02f Empty vira vazio
+ [PASS] 02g Null vira vazio
+ [PASS] 02h texto inalterado
+ [PASS] 02i booleano
+ [PASS] 02j lê yyyy-mm-dd hh:nn:ss
+ [PASS] 02k valor lido
+ [PASS] 02l espaços nas pontas aceitos
+ [PASS] 02m 30/02 recusado
+ [PASS] 02n recusado zera a data
+ [PASS] 02o formato regional recusado
+ [PASS] 02p só a data recusada
+ [PASS] 02q hora 24 recusada
+ [PASS] 02r vazio recusado
+ [PASS] 02s ida e volta
+ [PASS] 02t ida e volta: mesmo valor
+ [PASS] 03a a base ainda não existe
+ [PASS] 03b caminho novo: arquivo criado
+ [PASS] 03c aba Precificacoes_Salvas criada
+ [PASS] 03d as 21 colunas, na ordem do Output Contract 02
+ [PASS] 03e base vazia
+ [PASS] 03f conexão fechada depois de criar
+ [PASS] 03g segunda chamada: continua uma aba só
+ [PASS] 03h segunda chamada: nada muda
+ [PASS] 03i aba existente preservada
+ [PASS] 03j aba do catálogo acrescentada
+ [PASS] 03k pasta inexistente dispara ERR_ADO_ARQUIVO_AUSENTE
+ [PASS] 04a INSERT parametrizado: 1 linha afetada
+ [PASS] 04b SELECT com o mesmo valor por parâmetro
+ [PASS] 04c apóstrofo, ponto e vírgula, aspas e acento intactos
+ [PASS] 04d outra coluna da mesma linha
+ [PASS] 04e conexão fechada
+ [PASS] 05a antes de inserir: não existe
+ [PASS] 05b depois de inserir: existe
+ [PASS] 05c chave sem diferenciar maiúsculas
+ [PASS] 05d mesma chave de novo: nada incluído (RF-06)
+ [PASS] 05e id_precificacao = nome sem .csv
+ [PASS] 05f nome_tabela
+ [PASS] 05g numero_tabela
+ [PASS] 05h salvo_em invariante
+ [PASS] 05i usuario
+ [PASS] 05j demonstrativo
+ [PASS] 05k pasta_demonstrativo
+ [PASS] 05l pasta_csv sem separador no fim
+ [PASS] 05m arquivo_csv
+ [PASS] 05n caminho_csv
+ [PASS] 05o uf_destino
+ [PASS] 05p pacote_custos
+ [PASS] 05q qtd_produtos = #registros (Critério 5)
+ [PASS] 05r checksum invariante (Critério 4)
+ [PASS] 05s versao_layout
+ [PASS] 05t uf_tabela
+ [PASS] 05u estado_tabela
+ [PASS] 05v revisao
+ [PASS] 05w tipo_frete (Critério 6B)
+ [PASS] 05x regime vazio no demonstrativo de 2026
+ [PASS] 05y cotacao_dolar vazia fora de Exportações
+ [PASS] 05z nome com apóstrofo, ; e aspas
+ [PASS] 05aa salvo_em Date gravado como texto invariante
+ [PASS] 05ab cotacao_dolar Double gravada como 5.15 (Critério 6C)
+ [PASS] 05ac qtd_produtos Long
+ [PASS] 05ad checksum Double
+ [PASS] 05ae regime (Critério 6D)
+ [PASS] 05af versao_layout 2 (Critério 6D)
+ [PASS] 05ag pasta com separador no fim gravada sem ele
+ [PASS] 05ah consulta pela pasta: 2 registros
+ [PASS] 05ai chave caminho_csv sem diferenciar maiúsculas
+ [PASS] 05aj (0) nome
+ [PASS] 05ak (1) número
+ [PASS] 05al (2) salvo_em como Date
+ [PASS] 05am (3) revisão
+ [PASS] 05an nome com apóstrofo lido de volta
+ [PASS] 05ao data do segundo registro
+ [PASS] 05ap pasta com separador no fim: mesmo resultado
+ [PASS] 05aq pasta sem diferenciar maiúsculas
+ [PASS] 05ar outra pasta: nenhum registro
+ [PASS] 05as conexão fechada depois da consulta
+ [PASS] 05at nome vazio dispara 5
+ [PASS] 05au número ausente dispara 5
+ [PASS] 05av metadados Nothing dispara 5
+ [PASS] 05aw caminho vazio dispara 5
+ [PASS] 05ax recusas não incluem nada
+ [PASS] 06a primeira execução: inclui os 3 válidos (lixo.csv e #versao;9 ignorados)
+ [PASS] 06b segunda execução: nada incluído
+ [PASS] 06c 3 linhas na base, sem duplicar
+ [PASS] 06d conexão fechada
+ [PASS] 06e consulta pela pasta: 3 registros
+ [PASS] 06f revisão lida do #revisao (REV1)
+ [PASS] 06g revisão lida do #revisao (REV2)
+ [PASS] 06h salvo_em do #salvo_em
+ [PASS] 06i linha do primeiro arquivo gravada
+ [PASS] 06j pasta_demonstrativo do parâmetro
+ [PASS] 06k qtd_produtos do #registros
+ [PASS] 06l um já registrado: inclui só os outros 2
+ [PASS] 06m total de 3 linhas
+ [PASS] 06n pasta inexistente: 0
+ [PASS] 06o base ausente dispara ERR_ADO_ARQUIVO_AUSENTE
+ [PASS] 06p a base ausente não foi criada
+ [PASS] 07a consulta com base ausente dispara ERR_ADO_ARQUIVO_AUSENTE
+ [PASS] 07b base sem a aba do catálogo dispara erro do ADO
+ [PASS] 07c conexão fechada mesmo com erro
+ [PASS] 07d registro sem data legível descartado
+ [PASS] 07e salvo_em regional: data e hora tiradas do nome do arquivo
+ Base sintética: C:\Users\icaro\Documents\NanoCores\tests\fixtures\mock_Cerulean_DB_TabelasPrecos.xlsx
+ [PASS] 08a fixture com 2 registros
+ [PASS] 08b consulta pela pasta da fixture
+ [PASS] 08c nome com apóstrofo
+ [PASS] 08d número lido como texto
+ [PASS] 08e salvo_em
+ [PASS] 08f revisão
+ [PASS] 08g Catalogo_Existe na fixture
+ [PASS] 08h só a linha nova entra; a existente não duplica
+ [PASS] 08i a linha nova aparece na consulta
+ [PERF] incluir 200 registros numa conexão: 0,512 s
+ [PASS] 09a 200 registros incluídos
+ [PERF] registrar uma precificação (base com 200 linhas, local): 0,031 s
+ [PASS] 09b registrar no catálogo < 1,5 s (Critério 10, base local)
+ [PERF] consultar 201 registros da pasta: 0,109 s
+ [PASS] 09c consulta devolve os 201 registros
+ [PASS] 09d consulta de 200 registros < 1,0 s (parte do catálogo na listagem do Critério 10)
+==========================================================
+EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Falhas: 0
 ==========================================================
 
 >>> RunPdfCoreContractTests
@@ -799,13 +973,14 @@ SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
 ==========================================================
 RESUMO RunAllTests (DEMONSTRATIVO)
  OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,06s
- OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,39s
- OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,00s
+ OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,38s
+ OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,31s
  OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,09s
- OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,65s
+ OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,67s
  OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 0,83s
- OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,07s
+ OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 1,59s
+ OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,06s
 ----------------------------------------------------------
- OK: 7 | Falhas: 0 | Ausentes: 0 | Fora deste arquivo: 3
+ OK: 8 | Falhas: 0 | Ausentes: 0 | Fora deste arquivo: 3
  Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base; confira antes de dar a spec por testada.
 ==========================================================
