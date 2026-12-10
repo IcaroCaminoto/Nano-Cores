@@ -61,8 +61,10 @@ function Parar([string]$texto) { Write-Host ''; Write-Host "ERRO: $texto" -Foreg
 # com 'Continue' e o resultado é decidido pelo código de saída.
 function RodarGit {
     $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $codificacao = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8   # git escreve em UTF-8
     try { $saida = & git.exe -C $Raiz @args 2>&1; $codigo = $LASTEXITCODE }
-    finally { $ErrorActionPreference = $eap }
+    finally { $ErrorActionPreference = $eap; [Console]::OutputEncoding = $codificacao }
     $script:GitCodigo = $codigo
     return ($saida | ForEach-Object { "$_" })
 }
@@ -241,7 +243,11 @@ try {
         # arquivo de src: sobram quando a importação não conseguiu dar o nome
         # (por exemplo, nome com mais de 31 caracteres). Duplicam as rotinas
         # públicas e impedem a compilação, então são removidos.
-        foreach ($c in @($proj.VBComponents)) {
+        # (copia a coleção antes: @() não enumera a coleção COM, e remover
+        # durante a enumeração pula itens)
+        $componentes = New-Object System.Collections.Generic.List[object]
+        foreach ($c in $proj.VBComponents) { $componentes.Add($c) }
+        foreach ($c in $componentes) {
             if ($c.Type -ne 1 -or $c.Name -notmatch '^(M.dulo|Module)\d+$') { continue }
             $cm = $c.CodeModule
             $n = [Math]::Min(5, $cm.CountOfLines)
@@ -253,8 +259,10 @@ try {
                     $nomeVelho = $c.Name
                     $proj.VBComponents.Remove($c)
                     Anotar "[AVISO] removido '$nomeVelho', cópia antiga de '$origem'."
+                    continue
                 }
             }
+            Anotar "[AVISO] '$($c.Name)' tem nome padrão e não foi reconhecido como cópia de src; confira no Editor VBA (rotinas com o mesmo nome impedem a macro de rodar)."
         }
 
         # cópias velhas como mod_X1, que o Editor VBA cria em importações manuais

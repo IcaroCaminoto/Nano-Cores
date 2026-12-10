@@ -193,7 +193,7 @@ Private Function ExecutarTeste(ByVal macroNome As String, ByRef detalhe As Strin
 
     If numErro = ERR_MACRO_INEXISTENTE And InStr(1, descErro, macroNome, vbTextCompare) > 0 Then
         ExecutarTeste = ST_AUSENTE
-        detalhe = "macro n" & ChrW(227) & "o encontrada (m" & ChrW(243) & "dulo n" & ChrW(227) & "o importado?)"
+        detalhe = "macro n" & ChrW(227) & "o executada (m" & ChrW(243) & "dulo ausente, rotina com nome repetido em outro m" & ChrW(243) & "dulo ou erro de compila" & ChrW(231) & ChrW(227) & "o)"
         TstLog "![AUSENTE] " & macroNome & " | " & descErro
     ElseIf numErro <> 0 Then
         ExecutarTeste = ST_FALHA
