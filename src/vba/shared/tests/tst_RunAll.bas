@@ -74,6 +74,7 @@ Private Function RegistroDeTestes() As Variant
         "DEMONSTRATIVO|RunPriceTableUiContractTests|spec-010|Tabela de precos: identificacao, caixa e formularios", _
         "DEMONSTRATIVO|RunPriceTableCsvContractTests|spec-011|Precificacao salva: formato .csv (lote 1)", _
         "DEMONSTRATIVO|RunPriceTableCatalogContractTests|spec-011|Precificacao salva: ADO e catalogo (lote 2)", _
+        "DEMONSTRATIVO|RunPriceTableAdapterContractTests|spec-011|Precificacao salva: adapter e contratos publicos (lote 3)", _
         "DEMONSTRATIVO|RunPdfCoreContractTests|spec-008|Nucleo de PDF: contratos", _
         "ENGINE|RunEngineInfraContractTests|spec-013|Infra do Engine: envelope, catalogo, despachante e log")
 End Function

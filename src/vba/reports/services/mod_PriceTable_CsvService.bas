@@ -18,8 +18,10 @@ Attribute VB_Name = "mod_PriceTable_CsvService"
 '   Texto invariante (lote 2, usado pelo catálogo e pelo adapter):
 '   - PriceTable_TextoInvariante     : número, data e booleano como no .csv
 '   - PriceTable_LerMomentoInvariante: "yyyy-mm-dd hh:nn:ss" -> Date
-'   Ainda não incluídas (Step 5, junto do adapter): PriceTable_MontarListaOrdenada,
-'   PriceTable_BuscarUltimaDoDemonstrativo e OrdenarListaPorDataDesc.
+'   Lista e recuperação (lote 3, usadas pelo adapter):
+'   - PriceTable_MontarListaOrdenada          : matriz (n, 5) da listagem, mais recente primeiro
+'   - PriceTable_BuscarUltimaDoDemonstrativo  : .csv mais recente do demonstrativo (RF-12)
+'   - OrdenarListaPorDataDesc (privada)       : ordenação estável por data e hora
 ' Regra DLL: nenhum Range/Worksheet/Workbook/Application/ThisWorkbook/MsgBox/
 '            UserForm. Só funções internas do VBA e late binding de
 '            Scripting.Dictionary e ADODB.Stream. O separador de pasta chega por
@@ -659,6 +661,228 @@ Public Function PriceTable_LerMomentoInvariante(ByVal texto As String, ByRef out
     If Len(s) <> 19 Then Exit Function
     If Mid$(s, 11, 1) <> " " Or Mid$(s, 14, 1) <> ":" Or Mid$(s, 17, 1) <> ":" Then Exit Function
     PriceTable_LerMomentoInvariante = MomentoDoNome(Left$(s, 10), Mid$(s, 12, 2) & Mid$(s, 15, 2) & Mid$(s, 18, 2), outMomento)
+End Function
+
+' ==============================================================================
+' LISTA E RECUPERAÇÃO (lote 3)
+' ==============================================================================
+
+' ==============================================================================
+' Função: PriceTable_MontarListaOrdenada (RF-09, Integration Contract 02)
+' Finalidade: Montar a matriz da listagem a partir dos itens que o adapter reuniu
+'             (catálogo e varredura da pasta), da mais recente para a mais
+'             antiga. Sem Range, sem planilha: só dados em memória.
+' Parâmetros:
+'   - itens: Collection de Array(caminhoCompleto, nome, numero, momento As Date
+'            [, revisao]). Item que não seja um Array de pelo menos 4 posições,
+'            ou cujo 4º elemento não seja Date, é ignorado.
+' Retorno: Variant(1 To n, 1 To 5): (1) caminho, (2) nome, (3) número,
+'          (4) data e hora (Date), (5) revisão ("" quando o item não a tem).
+'          Collection vazia, Nothing ou sem item válido devolve Empty.
+' Ordem: data e hora decrescente; no mesmo segundo, o sufixo -n do nome do
+'        arquivo decide (-2 é mais novo que sem sufixo); empate total mantém a
+'        ordem de entrada (ordenação estável).
+' ==============================================================================
+Public Function PriceTable_MontarListaOrdenada(ByVal itens As Collection) As Variant
+    Dim lista As Variant
+    Dim matriz() As Variant
+    Dim item As Variant
+    Dim n As Long
+    Dim i As Long
+    Dim p As Long
+
+    lista = ItensOrdenadosPorDataDesc(itens)
+    If IsEmpty(lista) Then Exit Function
+    n = UBound(lista)
+
+    ReDim matriz(1 To n, 1 To 5)
+    For i = 1 To n
+        item = lista(i)
+        p = LBound(item)
+        matriz(i, 1) = TextoDe(item(p))
+        matriz(i, 2) = TextoDe(item(p + 1))
+        matriz(i, 3) = TextoDe(item(p + 2))
+        matriz(i, 4) = CDate(item(p + 3))
+        If UBound(item) - p >= 4 Then matriz(i, 5) = TextoDe(item(p + 4)) Else matriz(i, 5) = vbNullString
+    Next i
+    PriceTable_MontarListaOrdenada = matriz
+End Function
+
+' ==============================================================================
+' Função: PriceTable_BuscarUltimaDoDemonstrativo (RF-12, Integration Contract 04)
+' Finalidade: Achar, só na pasta .csv local (sem catálogo central), o .csv válido
+'             mais recente cujo metadado #demonstrativo seja igual ao nome do
+'             demonstrativo (sem diferenciar maiúsculas). "Mais recente" segue a
+'             data e hora do nome do arquivo (PriceTable_DecomporNomeArquivo).
+'             Lê só o bloco de metadados (PriceTable_LerMetadados), do mais
+'             recente para o mais antigo, e para no primeiro que coincidir.
+'             Arquivo ilegível ou com metadados inválidos é pulado.
+' Parâmetros:
+'   - pasta, sep       : pasta .csv (com ou sem o separador no fim) e separador
+'   - nomeDemonstrativo: ThisWorkbook.Name (o adapter o passa)
+' Retorno: Array(nome, numero, caminhoCsv, tipoFrete, cotacaoDolar) com os
+'          valores de #nome_tabela, #numero_tabela, #tipo_frete e
+'          #cotacao_dolar (String, String, String, String e Double; vazio em
+'          texto e 0 em cotação quando o arquivo não tem o metadado), ou Empty.
+' Erros: nenhum. Qualquer falha (pasta ausente, nome vazio, arquivo ruim) devolve
+'        Empty. Não grava nada.
+' ==============================================================================
+Public Function PriceTable_BuscarUltimaDoDemonstrativo(ByVal pasta As String, ByVal sep As String, _
+                                                       ByVal nomeDemonstrativo As String) As Variant
+    Dim alvo As String
+    Dim itens As Collection
+    Dim lista As Variant
+    Dim meta As Object
+    Dim i As Long
+    Dim p As Long
+    Dim caminho As String
+    Dim cotacao As Double
+
+    On Error GoTo Falha
+    alvo = Trim$(nomeDemonstrativo)
+    If Len(alvo) = 0 Then Exit Function
+
+    Set itens = PriceTable_ListarArquivosValidos(pasta, sep)
+    lista = ItensOrdenadosPorDataDesc(itens)
+    If IsEmpty(lista) Then Exit Function
+
+    For i = 1 To UBound(lista)
+        p = LBound(lista(i))
+        caminho = CStr(lista(i)(p))
+        Set meta = MetadadosOuNada(caminho)
+        If Not meta Is Nothing Then
+            If StrComp(Trim$(TextoDaMeta(meta, "demonstrativo")), alvo, vbTextCompare) = 0 Then
+                cotacao = Val(Trim$(TextoDaMeta(meta, "cotacao_dolar")))
+                If cotacao < 0 Then cotacao = 0
+                PriceTable_BuscarUltimaDoDemonstrativo = Array(Trim$(TextoDaMeta(meta, "nome_tabela")), _
+                                                               Trim$(TextoDaMeta(meta, "numero_tabela")), _
+                                                               caminho, _
+                                                               Trim$(TextoDaMeta(meta, "tipo_frete")), _
+                                                               cotacao)
+                Exit Function
+            End If
+        End If
+    Next i
+    Exit Function
+
+Falha:
+    PriceTable_BuscarUltimaDoDemonstrativo = Empty
+    Err.Clear
+End Function
+
+' Metadados de um .csv, ou Nothing se não puderem ser lidos (sem propagar erro).
+Private Function MetadadosOuNada(ByVal caminho As String) As Object
+    Dim meta As Object
+
+    On Error Resume Next
+    Set meta = PriceTable_LerMetadados(caminho)
+    If Err.Number <> 0 Then Set meta = Nothing
+    Err.Clear
+    On Error GoTo 0
+    Set MetadadosOuNada = meta
+End Function
+
+' Itens válidos da Collection como Variant (1 To n) de Array, do mais recente
+' para o mais antigo; Empty se não houver nenhum.
+Private Function ItensOrdenadosPorDataDesc(ByVal itens As Collection) As Variant
+    Dim lista As Variant
+    Dim item As Variant
+    Dim n As Long
+
+    If itens Is Nothing Then Exit Function
+    If itens.Count = 0 Then Exit Function
+
+    ReDim lista(1 To itens.Count)
+    For Each item In itens
+        If ItemDeListaValido(item) Then
+            n = n + 1
+            lista(n) = item
+        End If
+    Next item
+    If n = 0 Then Exit Function
+    If n < itens.Count Then ReDim Preserve lista(1 To n)
+
+    OrdenarListaPorDataDesc lista
+    ItensOrdenadosPorDataDesc = lista
+End Function
+
+' Array de pelo menos 4 posições com um Date na 4ª.
+Private Function ItemDeListaValido(ByVal item As Variant) As Boolean
+    If Not IsArray(item) Then Exit Function
+    If UBound(item) - LBound(item) < 3 Then Exit Function
+    ItemDeListaValido = (VarType(item(LBound(item) + 3)) = vbDate)
+End Function
+
+' ==============================================================================
+' Sub: OrdenarListaPorDataDesc (privada; a spec-010 tem a sua em
+'      mod_PriceTable_ParamService, e esta não depende dela)
+' Finalidade: Ordenar, no lugar, uma lista (1 To n) de Array(caminho, nome,
+'             numero, momento, ...) por data e hora decrescente. Inserção
+'             estável: n é pequeno (salvamentos de uma tabela).
+'             Desempate no mesmo segundo: sufixo -n do nome do arquivo.
+' ==============================================================================
+Private Sub OrdenarListaPorDataDesc(ByRef lista As Variant)
+    Dim n As Long
+    Dim chaveSeg() As Double
+    Dim chaveSuf() As Long
+    Dim i As Long, j As Long
+    Dim p As Long
+    Dim atual As Variant
+    Dim segAtual As Double
+    Dim sufAtual As Long
+
+    If Not IsArray(lista) Then Exit Sub
+    n = UBound(lista)
+    If n < 2 Then Exit Sub
+
+    ReDim chaveSeg(1 To n)
+    ReDim chaveSuf(1 To n)
+    For i = 1 To n
+        p = LBound(lista(i))
+        chaveSeg(i) = Round(CDbl(lista(i)(p + 3)) * 86400#, 0)      ' segundos: sem ruído de ponto flutuante
+        chaveSuf(i) = SufixoDoNome(CStr(lista(i)(p)))
+    Next i
+
+    For i = 2 To n
+        atual = lista(i)
+        segAtual = chaveSeg(i)
+        sufAtual = chaveSuf(i)
+        j = i - 1
+        Do While j >= 1
+            If chaveSeg(j) > segAtual Then Exit Do
+            If chaveSeg(j) = segAtual And chaveSuf(j) >= sufAtual Then Exit Do
+            lista(j + 1) = lista(j)
+            chaveSeg(j + 1) = chaveSeg(j)
+            chaveSuf(j + 1) = chaveSuf(j)
+            j = j - 1
+        Loop
+        lista(j + 1) = atual
+        chaveSeg(j + 1) = segAtual
+        chaveSuf(j + 1) = sufAtual
+    Next i
+End Sub
+
+' Sufixo -n do bloco da hora (..._143207-2.csv devolve 2); 1 quando não há.
+Private Function SufixoDoNome(ByVal caminho As String) As Long
+    Dim p As Long
+    Dim arq As String
+    Dim bloco As String
+    Dim sufixo As String
+
+    SufixoDoNome = 1
+    p = InStrRev(caminho, "\")
+    If InStrRev(caminho, "/") > p Then p = InStrRev(caminho, "/")
+    arq = Mid$(caminho, p + 1)
+    If StrComp(Right$(arq, Len(EXTENSAO)), EXTENSAO, vbTextCompare) = 0 Then arq = Left$(arq, Len(arq) - Len(EXTENSAO))
+
+    p = InStrRev(arq, SEP_NOME)
+    If p = 0 Then Exit Function
+    bloco = Mid$(arq, p + 1)
+    p = InStr(1, bloco, "-", vbBinaryCompare)
+    If p = 0 Then Exit Function
+    sufixo = Mid$(bloco, p + 1)
+    If Len(sufixo) > 9 Then Exit Function
+    If SoDigitos(sufixo) Then SufixoDoNome = CLng(sufixo)
 End Function
 
 ' ==============================================================================

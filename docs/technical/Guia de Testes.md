@@ -140,6 +140,7 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Demonstrativo | `RunPdfCoreContractTests` | 008 |
 | Demonstrativo | `RunPriceTableCsvContractTests` (formato do `.csv`: nomes, serialização, gravação e leitura; usa uma pasta temporária em `%TEMP%`, apagada no fim; os testes de disco exigem o Excel do Windows) | 011 |
 | Demonstrativo | `RunPriceTableCatalogContractTests` (catálogo central via ADO: cria as próprias bases em `%TEMP%` e testa também a `mock_Cerulean_DB_TabelasPrecos.xlsx`, se encontrada; aceita o caminho dela como argumento; exige o provedor ACE) | 011 |
+| Demonstrativo | `RunPriceTableAdapterContractTests` (adapter e contratos públicos da spec-011: salvar, listar, recuperar, sincronizar e as macros `Setup_*`; usa uma pasta em `%TEMP%` e abas `tmp_test_s011_n` deste arquivo, ambas apagadas no fim; exige ADODB.Stream e o provedor ACE) | 011 |
 | Engine | `RunEngineInfraContractTests` (aceita o caminho da base sintética de log como argumento) | 013 |
 
 Ordem recomendada: contratos (em memória), depois integração (base sintética), depois regressão das specs anteriores do mesmo arquivo. O `RunAllTests` já segue essa ordem.
@@ -381,7 +382,7 @@ Ao terminar, mande o resumo do `RunAllTests` (ou só do `RunPriceTableCsvContrac
 
 ## spec-011, lote 2 (Steps 3 e 4): roteiro de 2026-12-10
 
-ADO de escrita, configuração e repositório do catálogo central (`Cerulean_DB_TabelasPrecos.xlsx`, aba `Precificacoes_Salvas`). Escrito no macOS e conferido só por script (balanço de blocos, variáveis não declaradas e nomes públicos repetidos). **Ainda não foi compilado nem rodado.** Os testes não tocam em base de produção: criam as próprias bases numa pasta temporária, por `Catalogo_CriarBase`, e apagam tudo no fim.
+ADO de escrita, configuração e repositório do catálogo central (`Cerulean_DB_TabelasPrecos.xlsx`, aba `Precificacoes_Salvas`). Escrito no macOS e conferido por script (balanço de blocos, variáveis não declaradas e nomes públicos repetidos); **rodado no Windows em 2026-12-10: 128/128**, na primeira execução. Os testes não tocam em base de produção: criam as próprias bases numa pasta temporária, por `Catalogo_CriarBase`, e apagam tudo no fim.
 
 **Instalar e rodar** (pelo script):
 
@@ -427,14 +428,95 @@ O script importa os dois módulos novos (`mod_PriceTable_CatalogRepo` e `tst_Pri
 - As colunas são `TEXT` do ACE (até 255 caracteres). Caminhos do Windows cabem nesse limite (até 260 com a unidade), mas um caminho excepcionalmente longo pode ser recusado.
 - `tst_RunAll` ganhou `TstCaminhoFixture`, usada pelos testes das specs 009, 011 e 013 para achar as bases sintéticas também na pasta do repositório.
 
-**Auditoria (skill `code-spec-validator`), situação em 2026-12-10, antes do teste no Windows:**
+**Auditoria (skill `code-spec-validator`), situação em 2026-12-10:**
 
 | Estágio | Resultado |
 |---|---|
 | 1. Contratos e assinaturas | As 5 rotinas do Module 2 e as 2 do Module 3 seguem as assinaturas da seção 4; Input Contract 03 e Output Contract 02 (21 colunas, todas texto, `caminho_csv` como chave) conferem. Desvios listados acima. |
 | 2. Escopo e referências soltas | Sem `TODO` nem stub. O repositório não usa objetos do Excel nem `MsgBox`, e recebe o caminho da base por parâmetro. `Setup_CriarBaseTabelasPrecos` e as 3 tentativas do RF-07 ficam no adapter (lote 3). |
 | 3. Resiliência | Conexão fechada em todos os caminhos de saída (inclusive erro), base ausente nunca criada pelas rotinas de registro, arquivo com metadados inválidos ignorado. |
-| 4. Testes automáticos | Escritos e registrados no `tst_RunAll`; **ainda não rodados no Windows**. |
+| 4. Testes automáticos | Rodados no Windows em 2026-12-10: **128/128**, provedor ACE disponível, fixture encontrada. PERF: 200 inclusões em 0,512 s; registrar uma precificação em 0,031 s; consultar 201 registros em 0,109 s. Sem regressão: spec-009 99/99 e integração 26/26 (antes em SKIP, agora com as fixtures geradas pelo script), spec-010 171/171 e 164/164, spec-011 lote 1 224/224, spec-008 83/83. |
+
+---
+
+## spec-011, lote 3 (Steps 5 e 6): roteiro de 2026-12-10
+
+Adapter e contratos públicos: `PriceTable_SalvarInstantaneo`, `PriceTable_ListarPrecificacoes`, `PriceTable_RecuperarIdentificacao`, `PriceTable_SincronizarCatalogo` e as macros `Setup_SincronizarCatalogoPrecificacoes` e `Setup_CriarBaseTabelasPrecos` (módulo `mod_PriceTable_PersistAdapter`), mais as rotinas puras que faltavam no `mod_PriceTable_CsvService`. Escrito no macOS e conferido só por script (balanço de blocos, variáveis não declaradas, nomes públicos repetidos, continuações de linha e tamanho dos nomes de módulo). **Ainda não foi compilado nem rodado.** Os testes não tocam em pasta nem em base de produção (detalhes abaixo).
+
+**Instalar e rodar** (pelo script):
+
+```
+powershell -ExecutionPolicy Bypass -File tools\run_vba_tests.ps1
+```
+
+O script importa os dois módulos novos (`mod_PriceTable_PersistAdapter` e `tst_PriceTable_AdapterTests`, já em `tools/vba_modulos.txt`) e reinstala o `mod_PriceTable_CsvService` e o `tst_RunAll`. Os testes **modificam temporariamente a cópia de teste**: criam abas `tmp_test_s011_1`, `tmp_test_s011_2`... com uma `CfPcfic` sintética em cada uma (a `CfPcfic` verdadeira não é tocada) e as apagam no fim, junto com a pasta `%TEMP%\nc_spec011e_<data e hora>`. Se uma execução for interrompida, a próxima apaga as abas que sobraram. Com a estrutura do arquivo protegida, só os testes que precisam dessas abas aparecem como `[SKIP]`.
+
+**Como os testes isolam o adapter:** o adapter tem três rotinas públicas de teste (`PriceTable_PersistenciaAmbienteTeste`, `PriceTable_PersistenciaMensagem` e `PriceTable_PersistenciaTentativas`), no mesmo padrão do `mod_PriceTable_UiAdapter`. Com o gancho ligado, o adapter lê a pasta, o nome do demonstrativo, a base do catálogo, o regime, a vigência, o município e a tabela do teste em vez de `ThisWorkbook` e da base de produção, e as mensagens não abrem `MsgBox` (ficam guardadas). Sem o gancho, o adapter lê tudo do Excel como na spec. Os contratos são chamados por `Application.Run`, exatamente como a spec-010 faz.
+
+**O que conferir na saída:**
+
+- A linha `[INFO]` do início mostra se `ADODB.Stream` e o provedor ACE existem e se dá para criar abas. Sem ADODB.Stream ou sem ACE, partes dos testes viram `[SKIP]` e o lote não pode ser dado por testado.
+- As linhas `[PERF]`: salvar 2.000 linhas (limite de 2,5 s, ou seja, 1,0 s do `.csv` mais 1,5 s do catálogo), salvar com o catálogo indisponível (cerca de 2 s, que são as duas esperas do RF-07), recuperar a identificação com 200 arquivos (limite de 0,5 s), a primeira listagem de 200 arquivos (registra os 200 pendentes) e a listagem de 200 pelo catálogo (limite de 1,0 s) e só pela varredura da pasta (sem limite, só informativo).
+- As linhas `[WARN]` do teste 10: ele tenta salvar a `CfPcfic` **real** deste arquivo (numa pasta temporária) e confere a quantidade e o checksum contra a leitura direta da tabela. Se a tabela estiver vazia ou tiver colunas com outros nomes, o teste mostra o erro (por exemplo `1102` com o nome da coluna) e **não reprova**: avise-me, porque pode indicar uma diferença entre a spec e o arquivo real.
+- Resultado esperado: cerca de 270 asserções, todas `[PASS]`, e nenhuma regressão nas specs 008, 009 e 010 nem nos lotes 1 e 2.
+
+**Cobertura (teste automático):**
+
+| Item | Teste | Observação |
+|---|---|---|
+| Rotinas puras (`MontarListaOrdenada`, `BuscarUltimaDoDemonstrativo`, ordenação) | 01 | sem Excel; arquivo com nome válido e conteúdo ruim é pulado; mesmo segundo ordena pelo sufixo `-n` |
+| Critério 1 (pasta `.csv` do demonstrativo) | 03a, 03b | pasta ausente: o primeiro salvamento a cria |
+| Critério 2 (nome único, `/ : _`) | 03bu a 03ca | quatro salvamentos, quatro arquivos; nome `TABELA D/A: B_C` vira `TABELA D-A- B-C` |
+| Critérios 3, 5 e 9 (fidelidade, contagem, ida e volta) | 03k a 03ax | `PriceTable_LerCsv` sobre o que o adapter gravou; `Round(112,754; 2)`, vazio e texto nunca viram `0`, zero à esquerda do código de barras |
+| Critério 6 (sigilo) | 03ay a 03bb | valores-sentinela de custo, frete, acordo, comissão, outros e margem na `CfPcfic` não aparecem no `.csv` |
+| Critério 6B (frete) | 02j a 02o, 03q, 03cc | `""` e `XYZ` dão 1105; `"CIF "` vira `CIF` |
+| Critério 6C (cotação) | 02p a 02s, 03cd, 04 | 1106 sem cotação; `5.15` no `.csv`, no catálogo e na 5ª posição da recuperação |
+| Critérios 6D e 6E (regime, vigência, município, layout 2) | 05 | só pelo gancho (ver "Pendente" abaixo); vigência como `Date`, serial, texto e inválida; `LEGADO_PIS_COFINS` fica no layout 1 |
+| Critério 7 (catálogo indisponível) | 06 | `.csv` gravado, caminho devolvido, 3 tentativas, texto do RF-07, base nunca criada; ao voltar, a listagem registra sem duplicar |
+| Critério 8 (listagem) | 07 | três válidos (REV1, REV1, REV2), `lixo.csv`, registro de arquivo apagado; com e sem catálogo |
+| Critério 10 (desempenho) | 11 | 2.000 linhas, 200 na listagem; a rede não entra (tudo local) |
+| Critério 11 (estado do Excel) | 02c, 02e, 02o, 02t, 02x, 02ab, 03e, 06g, 07g | `ScreenUpdating`, `EnableEvents`, `Calculation` e `Cursor` iguais antes e depois, inclusive depois de erro |
+| Critério 12 (recuperação) | 01u a 01ai, 08 | Exemplo01 e Exemplo02 na mesma pasta; sem `.csv`, base indisponível ou pasta inválida: `Empty`, sem erro; 200 arquivos |
+| Erros 1101, 1102, 1103, 1105 e 1106 | 02 | 1103 vale também para a listagem; 1101 e 1102 antes de criar a pasta `.csv` |
+| RF-08 e macros `Setup_*` | 06, 09 | sincronizar duas vezes inclui na primeira e nada na segunda; criar a base e recusar quando já existe |
+
+**Teste manual (só o Excel do Windows mostra):**
+
+1. **Aviso do RF-07 de verdade.** Com a base central renomeada, salve uma precificação pelo botão: a mensagem "A precificação foi salva, mas não foi registrada no catálogo central..." aparece uma vez (depois de cerca de 2 s) e a spec-010 mostra "Precificação salva: ...". Os testes automáticos só conferem o texto.
+2. **Ciclo completo pela interface** (botão Salvar Precificação, Gerar Tabela de Preços, seletor, fechar sem salvar e reabrir): o `.csv` aparece em `<pasta da tabela>\.csv`, o seletor lista as precificações com a revisão certa e a abertura recupera nome, número, frete e cotação (spec-010, Critério 11). A mensagem "depende da spec-011" deve sumir.
+3. **Critério 9 com a região em inglês (EUA).** Mude o formato regional do Windows para Inglês (Estados Unidos), rode o `RunAllTests` de novo e confira que os testes continuam todos `[PASS]` (o `.csv` não pode depender de `,` ou `.` regional). Volte para Português (Brasil) depois.
+4. **Criar a base de verdade** (uma única vez): `Setup_CriarBaseTabelasPrecos` mostra o caminho completo e pede confirmação antes de criar `Cerulean_DB_TabelasPrecos.xlsx` em `G:\Ícaro\Cerulean_DB\sheets\database\`. Só rode quando for implantar. Em seguida, `Setup_SincronizarCatalogoPrecificacoes` informa quantos `.csv` foram registrados.
+5. **Rede.** O Critério 10 (1,5 s para registrar no catálogo e 1,0 s para listar 200) foi medido só com arquivos locais. Meça uma vez com a base no servidor.
+
+**Decisões e diferenças em relação à spec:**
+
+- **Nome do módulo:** a spec chama o adapter de `mod_PriceTable_PersistenceAdapter` (33 caracteres), e o VBA aceita no máximo 31 (acima disso, o Excel importa como `Módulo1`, como já aconteceu). O módulo se chama **`mod_PriceTable_PersistAdapter`** (29 caracteres), em `src/vba/reports/services/`. Todas as rotinas mantêm os nomes e as assinaturas da spec.
+- **Módulos de teste:** o nome antigo `tst_PriceTable_PersistenceContractTests` foi corrigido na spec (Module 6 e Step 6). Os testes ficam em três módulos: `tst_PriceTable_CsvContractTests` (lote 1), `tst_PriceTable_CatalogTests` (lote 2) e **`tst_PriceTable_AdapterTests`** (lote 3, ponto de entrada `RunPriceTableAdapterContractTests`, registrado no `tst_RunAll`).
+- **Rotinas puras no Module 1** (como a spec manda): `PriceTable_MontarListaOrdenada`, `PriceTable_BuscarUltimaDoDemonstrativo` e a privada `OrdenarListaPorDataDesc`, sem dependência da spec-010. Privadas de apoio: `ItensOrdenadosPorDataDesc`, `ItemDeListaValido`, `MetadadosOuNada` e `SufixoDoNome`. Quando dois arquivos têm a mesma data e hora, vale o sufixo `-n` do nome (`-2` é mais novo que sem sufixo); empate total mantém a ordem de entrada.
+- **Rotinas públicas a mais** (todas de teste, no padrão do `mod_PriceTable_UiAdapter`): `PriceTable_PersistenciaAmbienteTeste`, `PriceTable_PersistenciaMensagem` e `PriceTable_PersistenciaTentativas`. Fora dos testes ninguém as chama.
+- **`PriceTable_SincronizarCatalogo` nunca dispara erro:** devolve `0` em qualquer falha (base ausente, bloqueada, demonstrativo fora de pasta local). A macro `Setup_SincronizarCatalogoPrecificacoes` usa a mesma lógica interna e mostra o motivo da falha.
+- **Base ausente custa cerca de 2 s por salvamento.** O RF-07 manda tentar 3 vezes com 1 s entre as tentativas, e isso vale também quando o arquivo não existe (a rede pode ter caído). A sincronização do início do salvamento e da listagem falha na hora, sem esperar.
+- **O salvamento nunca cria a base.** `Ado_AbrirConexaoExcelEscrita` só confere a pasta, não o arquivo; por isso o adapter confere o arquivo antes de abrir a conexão de escrita e trata a ausência como falha da tentativa.
+- **O aviso do RF-07 aparece depois de restaurar o estado do Excel**, com a tela normal.
+- **Código de Barras é coluna opcional** na `CfPcfic` (como já diz o `mod_PricingSchema`): se faltar, o campo sai vazio. Todas as outras colunas do layout são obrigatórias (erro 1102 com o nome da coluna).
+- **A existência dos arquivos na listagem** é conferida por `GetAttr`, não por `Dir`, para não interferir na varredura `Dir` de `PriceTable_ListarArquivosValidos`. O resultado é o mesmo do RF-10.
+- **Metadados novos:** `#data_vigencia` e `#municipio_ibge` saem vazios no demonstrativo de 2026 (RF-04A e Critério 6D), mesmo que o exemplo do Output Contract 01 mostre uma data no layout 1. A vigência aceita `Date`, serial do Excel, texto `yyyy-mm-dd` e, em último caso, texto que o Windows reconheça como data; qualquer outra coisa vira vazio, sem erro.
+- **`Setup_CriarBaseTabelasPrecos` pede confirmação** mostrando o caminho, porque cria um arquivo no servidor. Se o arquivo já existe, não altera nada (nem acrescenta a aba).
+- **Chamadas ao arquivo certo:** `Pricing_RegimeAtual` e as funções `Col_*` de 2027 são chamadas por `Application.Run` qualificado pelo nome deste arquivo, em tratamento de erro isolado.
+
+**Pendente (para a spec-015 e o seu OK):**
+
+- **Layout de 2027 (RF-04B) ainda não funciona num arquivo real.** O adapter lê as colunas de 2027 por `Col_CBS`, `Col_IBS`, `Col_PrecoSemIBSCBSCaixa` e `Col_PrecoSemIBSCBSUnitario`, como a spec-011 v1.5.0 manda. Essas funções não existem no projeto, e a spec-015 v1.1.0 fala em uma coluna única `Col_CBSIBS()` e em Preço NF (ajustes A-011B e A-011C, ainda pendentes de aprovação, que mudariam o layout 2: o `ipi` volta, `cbs` e `ibs` viram `cbs_ibs`, `preco_sem_cbs_ibs_*` viram `preco_nf_*`). Hoje, salvar num arquivo de 2027 termina em erro 1102 ("a função Col_CBS do demonstrativo de 2027 não existe neste arquivo"). Os testes do layout 2 passam os nomes das colunas pelo gancho; quando a spec-015 e os ajustes forem decididos, a escolha das colunas está concentrada em `NomeDaColunaTela` e `Colunas2027`.
+- **Regime em arquivo de 2026:** `Pricing_RegimeAtual` não existe, então `#regime`, `#data_vigencia` e `#municipio_ibge` saem vazios e `#versao` é `1`, como manda o Critério 6D.
+
+**Auditoria (skill `code-spec-validator`), situação em 2026-12-10, antes do teste no Windows:**
+
+| Estágio | Resultado |
+|---|---|
+| 1. Contratos e assinaturas | As 4 funções e as 2 macros do Module 5 seguem as assinaturas da seção 4 e dos Integration Contracts 01, 02 e 04 (tipos de retorno e posições de `Array` e matriz). `PriceTable_MontarListaOrdenada` e `PriceTable_BuscarUltimaDoDemonstrativo` seguem o Module 1. Output Contract 02: o adapter preenche `#registros` e `#checksum_preco_final_caixa` com a mesma função do serializador antes de `Catalogo_Inserir`. Desvios listados acima (nome do módulo, três rotinas de teste, Código de Barras opcional). |
+| 2. Escopo e referências soltas | Sem `TODO` nem stub. O adapter não formata CSV, não escreve SQL e não abre formulário; o serviço puro continua sem `Range`, `Worksheet`, `Application`, `ThisWorkbook` e `MsgBox` (conferido por busca). Única interface: o aviso do RF-07 e as macros `Setup_*`. |
+| 3. Resiliência | Estado do Excel restaurado em todas as saídas de `SalvarInstantaneo` e `ListarPrecificacoes` (normal e erro); conexão ADO fechada em cada tentativa; `RecuperarIdentificacao` e `SincronizarCatalogo` nunca disparam erro; pasta `.csv` não é criada se a validação ou a leitura da tabela falharem; listagem e recuperação com pasta ausente, vazia ou inválida devolvem `Empty`. |
+| 4. Testes automáticos | Escritos e registrados no `tst_RunAll` (linha da spec-011, lote 3); **ainda não compilados nem rodados no Windows.** |
 
 ---
 

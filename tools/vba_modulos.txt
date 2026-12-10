@@ -48,6 +48,8 @@ DEMONSTRATIVO|src/vba/reports/services/tst_PriceTable_CsvContractTests.bas
 DEMONSTRATIVO|src/vba/shared/common/mod_DataUtils.bas
 DEMONSTRATIVO|src/vba/reports/data/mod_PriceTable_CatalogRepo.bas
 DEMONSTRATIVO|src/vba/reports/services/tst_PriceTable_CatalogTests.bas
+DEMONSTRATIVO|src/vba/reports/services/mod_PriceTable_PersistAdapter.bas
+DEMONSTRATIVO|src/vba/reports/services/tst_PriceTable_AdapterTests.bas
 
 # spec-013 (Engine)
 ENGINE|src/vba/shared/lib/JsonConverter.bas
