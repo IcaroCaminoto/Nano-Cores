@@ -1689,7 +1689,7 @@ Private Sub CriarPastaDeTeste()
 End Sub
 
 Private Function CaminhoTemp(ByVal nome As String) As String
-    Caminho = m_Pasta & m_Sep & nome
+    CaminhoTemp = m_Pasta & m_Sep & nome
 End Function
 
 Private Function NomeDoArquivo(ByVal caminhoCompleto As String) As String
