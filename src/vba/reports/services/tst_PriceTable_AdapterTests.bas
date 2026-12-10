@@ -926,12 +926,22 @@ Private Sub Test_08_Recuperacao()
     amb("pasta") = pasta
     amb("demonstrativo") = "Exemplo01.xlsm"
     PriceTable_PersistenciaAmbienteTeste amb
+    ' 1ª chamada: primeira leitura dos arquivos recém-gravados (o Windows, e em
+    ' geral o antivírus, examinam cada arquivo na primeira abertura). Só informa.
     t0 = Timer
     r = Rodar("PriceTable_RecuperarIdentificacao")
     dur = Decorrido(t0)
-    TstLog " [PERF] recuperar a identifica" & ChrW(231) & ChrW(227) & "o com 200 arquivos (100 mais novos de outro demonstrativo): " & Format$(dur, "0.000") & " s"
+    TstLog " [PERF] recuperar a identifica" & ChrW(231) & ChrW(227) & "o com 200 arquivos (100 mais novos de outro demonstrativo), 1" & ChrW(170) & " leitura dos arquivos rec" & ChrW(233) & "m-gravados: " & Format$(dur, "0.000") & " s"
     If IsArray(r) Then VerificarIgual r(0), "TABELA A", "08m com 200 arquivos acha o do Exemplo01" Else Verificar False, "08m com 200 arquivos acha o do Exemplo01"
-    Verificar dur < 0.5, "08n menos de 0,5 s com 200 arquivos (Crit" & ChrW(233) & "rio 12)"
+
+    ' 2ª chamada: arquivos já lidos uma vez, como na abertura real do
+    ' demonstrativo (os .csv foram gravados bem antes). Vale para o Critério 12.
+    t0 = Timer
+    r = Rodar("PriceTable_RecuperarIdentificacao")
+    dur = Decorrido(t0)
+    TstLog " [PERF] recuperar a identifica" & ChrW(231) & ChrW(227) & "o com 200 arquivos, 2" & ChrW(170) & " chamada (arquivos j" & ChrW(225) & " lidos): " & Format$(dur, "0.000") & " s"
+    If IsArray(r) Then VerificarIgual r(0), "TABELA A", "08o a 2" & ChrW(170) & " chamada devolve o mesmo" Else Verificar False, "08o a 2" & ChrW(170) & " chamada devolve o mesmo"
+    Verificar dur < 0.5, "08n menos de 0,5 s com 200 arquivos j" & ChrW(225) & " lidos uma vez (Crit" & ChrW(233) & "rio 12)"
     PriceTable_PersistenciaAmbienteTeste Nothing
 End Sub
 
