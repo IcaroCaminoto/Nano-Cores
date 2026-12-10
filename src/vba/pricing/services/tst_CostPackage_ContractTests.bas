@@ -461,23 +461,7 @@ Public Sub RunCostPackageIntegrationTests(Optional ByVal caminhoFixture As Strin
 End Sub
 
 Private Function LocalizarFixture() As String
-    Dim sep As String
-    Dim base As String
-    Dim cand(1 To 3) As String
-    Dim i As Long
-
-    sep = Application.PathSeparator
-    On Error Resume Next
-    base = ThisWorkbook.Path
-    On Error GoTo 0
-    If Len(base) = 0 Then Exit Function
-
-    cand(1) = base & sep & "tests" & sep & "fixtures" & sep & "mock_Cerulean_DB_Custos.xlsx"
-    cand(2) = base & sep & ".." & sep & "tests" & sep & "fixtures" & sep & "mock_Cerulean_DB_Custos.xlsx"
-    cand(3) = base & sep & "data" & sep & "mock_Cerulean_DB_Custos.xlsx"
-    For i = 1 To 3
-        If Util_ArquivoExiste(cand(i)) Then LocalizarFixture = cand(i): Exit Function
-    Next i
+    LocalizarFixture = TstCaminhoFixture("mock_Cerulean_DB_Custos.xlsx")    ' tst_RunAll
 End Function
 
 Private Sub Teste_I2_PacoteMediaMovel(ByVal caminho As String)

@@ -10,8 +10,10 @@
          Workbook_Open não roda);
       3. reinstala os .bas/.cls de src/vba que já existem no arquivo, importa os
          de tools/vba_modulos.txt que faltam e troca o código dos UserForms;
-      4. salva o arquivo e roda RunAllTests, que grava o log;
-      5. fecha o Excel e faz commit e push só do log (pule com -SemEnviar).
+      4. gera as bases sintéticas de tests/fixtures (gen_*.py), se houver Python;
+      5. salva o arquivo e roda RunAllTests, que grava o log e recebe a pasta
+         tests/fixtures;
+      6. fecha o Excel e faz commit e push só do log (pule com -SemEnviar).
 
     Pré-requisito (uma vez, no Excel da máquina de teste):
       Arquivo > Opções > Central de Confiabilidade > Configurações da Central
@@ -175,6 +177,29 @@ foreach ($l in [System.IO.File]::ReadAllLines($ArqManifest, $Ansi)) {
 }
 
 # ------------------------------------------------------------------------------
+# 3b. Bases sintéticas (tests/fixtures/gen_*.py). Os .xlsx não vão para o git.
+# ------------------------------------------------------------------------------
+$PastaFixtures = Join-Path $Raiz 'tests\fixtures'
+$python = $null
+foreach ($nomePy in @('py', 'python', 'python3')) {
+    $cmd = Get-Command $nomePy -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    # o python.exe de WindowsApps é só um atalho para a Microsoft Store
+    if ($cmd -and $cmd.Source -notlike '*\WindowsApps\*') { $python = $cmd.Source; break }
+}
+Anotar ''
+if ($python) {
+    foreach ($g in Get-ChildItem -LiteralPath $PastaFixtures -Filter 'gen_*.py' -File) {
+        $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try { $null = & $python $g.FullName 2>&1; $codigoPy = $LASTEXITCODE }
+        finally { $ErrorActionPreference = $eap }
+        if ($codigoPy -eq 0) { Anotar "  fixture: $($g.Name) ok" }
+        else { Anotar "[AVISO] fixture: $($g.Name) terminou com código $codigoPy" }
+    }
+} else {
+    Anotar '[AVISO] Python não encontrado: as bases de tests\fixtures não foram geradas; os testes que dependem delas aparecem como [SKIP].'
+}
+
+# ------------------------------------------------------------------------------
 # 4. Excel
 # ------------------------------------------------------------------------------
 $xl = $null; $wb = $null
@@ -297,7 +322,7 @@ try {
     Write-Host 'Rodando RunAllTests (se aparecer uma janela de erro de compilação, clique OK)...'
     $macro = "'" + $wb.Name.Replace("'", "''") + "'!RunAllTests"
     try {
-        $null = $xl.Run($macro, $Hospedeiro, $LogVba)
+        $null = $xl.Run($macro, $Hospedeiro, $LogVba, $PastaFixtures)
     } catch {
         $e = $_.Exception
         while ($e.InnerException) { $e = $e.InnerException }

@@ -15,7 +15,11 @@ Attribute VB_Name = "tst_RunAll"
 '             RunAllTests "ENGINE"             (forca o host)
 '             RunAllTests "DEMONSTRATIVO"
 '           ou pelo script tools\run_vba_tests.ps1, que passa tambem o
-'           caminho de um arquivo de log (2o argumento).
+'           caminho de um arquivo de log (2o argumento) e a pasta
+'           tests\fixtures do repositorio (3o argumento).
+' Fixtures: TstCaminhoFixture("mock_X.xlsx") procura a base sintetica na pasta
+'   recebida pelo RunAllTests e depois em <arquivo>\tests\fixtures,
+'   <arquivo>\..\tests\fixtures e <arquivo>\data.
 ' Log: os modulos de teste imprimem por TstLog, que escreve na Janela
 '   Imediata e, durante um RunAllTests com caminhoLog, tambem no arquivo
 '   (acrescenta linhas, em ANSI). Por isso este modulo tem de estar
@@ -47,6 +51,7 @@ Private Const ST_AUSENTE As String = "AUSENTE"
 Private Const ERR_MACRO_INEXISTENTE As Long = 1004
 
 Private mCaminhoLog As String
+Private mPastaFixtures As String
 Private mSobRunAll As Boolean
 Private mErroNum As Long
 Private mErroDesc As String
@@ -68,6 +73,7 @@ Private Function RegistroDeTestes() As Variant
         "AMBOS|RunPriceTablePureContractTests|spec-010|Tabela de precos: contratos puros", _
         "DEMONSTRATIVO|RunPriceTableUiContractTests|spec-010|Tabela de precos: identificacao, caixa e formularios", _
         "DEMONSTRATIVO|RunPriceTableCsvContractTests|spec-011|Precificacao salva: formato .csv (lote 1)", _
+        "DEMONSTRATIVO|RunPriceTableCatalogContractTests|spec-011|Precificacao salva: ADO e catalogo (lote 2)", _
         "DEMONSTRATIVO|RunPdfCoreContractTests|spec-008|Nucleo de PDF: contratos", _
         "ENGINE|RunEngineInfraContractTests|spec-013|Infra do Engine: envelope, catalogo, despachante e log")
 End Function
@@ -76,7 +82,8 @@ End Function
 ' Ponto de entrada
 ' ==============================================================================
 Public Sub RunAllTests(Optional ByVal hostForcado As String = vbNullString, _
-                       Optional ByVal caminhoLog As String = vbNullString)
+                       Optional ByVal caminhoLog As String = vbNullString, _
+                       Optional ByVal pastaFixtures As String = vbNullString)
     Dim host As String
     Dim registro As Variant
     Dim partes() As String
@@ -87,10 +94,12 @@ Public Sub RunAllTests(Optional ByVal hostForcado As String = vbNullString, _
     Dim nOk As Long, nFalha As Long, nAusente As Long, nIgnorado As Long
 
     mCaminhoLog = Trim$(caminhoLog)
+    mPastaFixtures = Trim$(pastaFixtures)
     host = UCase$(Trim$(hostForcado))
     If Len(host) = 0 Then host = DetectarHost()
     If host <> HOST_ENGINE And host <> HOST_DEMO And host <> HOST_AMBOS Then
         mCaminhoLog = vbNullString
+        mPastaFixtures = vbNullString
         Err.Raise vbObjectError + 998, "tst_RunAll", _
                   "Host invalido: '" & hostForcado & "'. Use ENGINE, DEMONSTRATIVO ou AMBOS."
     End If
@@ -132,6 +141,7 @@ Public Sub RunAllTests(Optional ByVal hostForcado As String = vbNullString, _
                 " confira antes de dar a spec por testada."
     TstLog String$(58, "=")
     mCaminhoLog = vbNullString
+    mPastaFixtures = vbNullString
 
     If nFalha > 0 Or nAusente > 0 Then
         Err.Raise vbObjectError + 999, "tst_RunAll", _
@@ -255,3 +265,41 @@ Public Sub TstFalhar(ByVal numero As Long, ByVal fonte As String, ByVal descrica
         mErroDesc = descricao
     End If
 End Sub
+
+' ------------------------------------------------------------------------------
+' Caminho completo de uma base sintetica (tests\fixtures), ou "" se nao achar.
+' Ordem: pasta recebida pelo RunAllTests (o script passa a do repositorio),
+' <arquivo>\tests\fixtures, <arquivo>\..\tests\fixtures e <arquivo>\data.
+' ------------------------------------------------------------------------------
+Public Function TstCaminhoFixture(ByVal nomeArquivo As String) As String
+    Dim sep As String, base As String
+    Dim cand(1 To 4) As String
+    Dim i As Long
+
+    sep = Application.PathSeparator
+    On Error Resume Next
+    base = ThisWorkbook.Path
+    On Error GoTo 0
+
+    If Len(mPastaFixtures) > 0 Then cand(1) = mPastaFixtures & sep & nomeArquivo
+    If Len(base) > 0 Then
+        cand(2) = base & sep & "tests" & sep & "fixtures" & sep & nomeArquivo
+        cand(3) = base & sep & ".." & sep & "tests" & sep & "fixtures" & sep & nomeArquivo
+        cand(4) = base & sep & "data" & sep & nomeArquivo
+    End If
+    For i = 1 To 4
+        If Len(cand(i)) > 0 Then
+            If ExisteArquivo(cand(i)) Then
+                TstCaminhoFixture = cand(i)
+                Exit Function
+            End If
+        End If
+    Next i
+End Function
+
+Private Function ExisteArquivo(ByVal caminho As String) As Boolean
+    On Error Resume Next
+    ExisteArquivo = ((GetAttr(caminho) And vbDirectory) = 0)
+    If Err.Number <> 0 Then ExisteArquivo = False
+    Err.Clear
+End Function

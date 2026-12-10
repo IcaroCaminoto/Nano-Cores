@@ -655,21 +655,7 @@ Private Sub PrepararPastaTemporaria()
 End Sub
 
 Private Function LocalizarFixture() As String
-    Dim sep As String, base As String
-    Dim cand(1 To 3) As String
-    Dim i As Long
-
-    sep = Application.PathSeparator
-    base = ThisWorkbook.Path
-    cand(1) = base & sep & "tests" & sep & "fixtures" & sep & FIXTURE_LOG
-    cand(2) = base & sep & ".." & sep & "tests" & sep & "fixtures" & sep & FIXTURE_LOG
-    cand(3) = base & sep & "data" & sep & FIXTURE_LOG
-    For i = 1 To 3
-        If Util_ArquivoExiste(cand(i)) Then
-            LocalizarFixture = cand(i)
-            Exit Function
-        End If
-    Next i
+    LocalizarFixture = TstCaminhoFixture(FIXTURE_LOG)    ' tst_RunAll
 End Function
 
 Private Function LinhasNaBase(ByVal base As String) As Long

@@ -20,6 +20,7 @@ Public Const DB_FILE_PARAM_ASSOC As String = "Cerulean_DB_Parametros_Associacao_
 Public Const DB_FILE_CUSTOS As String = "Cerulean_DB_Custos.xlsx"
 Public Const DB_FILE_IMPOSTOS As String = "Cerulean_DB_Impostos.xlsx"
 Public Const DB_FILE_LOG As String = "Cerulean_DB_Log.xlsx"                 ' spec-013: log de execuções
+Public Const DB_FILE_TABELAS_PRECOS As String = "Cerulean_DB_TabelasPrecos.xlsx" ' spec-011: catálogo de precificações salvas
 
 ' ==============================================================================
 ' Função: Config_FallbackDatabaseFolder

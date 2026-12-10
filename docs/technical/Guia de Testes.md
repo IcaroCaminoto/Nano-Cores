@@ -139,6 +139,7 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Demonstrativo | `RunPriceTableUiContractTests` (guarda e devolve a identificação e a caixa que já existirem; inclui a abertura do demonstrativo, testes 21 e 22, que exigem o arquivo salvo em pasta local) | 010 |
 | Demonstrativo | `RunPdfCoreContractTests` | 008 |
 | Demonstrativo | `RunPriceTableCsvContractTests` (formato do `.csv`: nomes, serialização, gravação e leitura; usa uma pasta temporária em `%TEMP%`, apagada no fim; os testes de disco exigem o Excel do Windows) | 011 |
+| Demonstrativo | `RunPriceTableCatalogContractTests` (catálogo central via ADO: cria as próprias bases em `%TEMP%` e testa também a `mock_Cerulean_DB_TabelasPrecos.xlsx`, se encontrada; aceita o caminho dela como argumento; exige o provedor ACE) | 011 |
 | Engine | `RunEngineInfraContractTests` (aceita o caminho da base sintética de log como argumento) | 013 |
 
 Ordem recomendada: contratos (em memória), depois integração (base sintética), depois regressão das specs anteriores do mesmo arquivo. O `RunAllTests` já segue essa ordem.
@@ -365,7 +366,7 @@ Formato do `.csv` da precificação, no módulo puro `mod_PriceTable_CsvService`
 | 1. Contratos e assinaturas | As 10 rotinas públicas dos Steps 1 e 2 (Module 1) seguem as assinaturas da spec (seção 4). Layouts 1 e 2, posições do Integration Contract 03 e erros 1104 e 1111 a 1114 conferem com as seções 2 e 4. Desvios listados acima. |
 | 2. Escopo e referências soltas | Sem `TODO` nem stub. Rotinas do Step 5 ficam de fora de propósito. O módulo não usa `Range`, `Worksheet`, `Application`, `ThisWorkbook` nem `MsgBox`. |
 | 3. Resiliência e estado do Excel | Matriz vazia, zero registros, arquivo vazio, pasta ausente e campos vazios têm tratamento e teste. O módulo não mexe em `ScreenUpdating`, `EnableEvents` nem `Calculation` (o `tst_RunAll` confere). |
-| 4. Testes automáticos | Escritos e registrados no `tst_RunAll`; **ainda não compilados nem rodados no Windows**. Conferências feitas fora do Excel: balanço de blocos e variáveis não declaradas por script, e a lógica do parser e da notação numérica replicada em Python. |
+| 4. Testes automáticos | Registrados no `tst_RunAll`. **Rodados no Windows em 2026-12-10 pelo `run_vba_tests.ps1`: 224/224**, sem `[SKIP]`, com as specs 008, 009 e 010 sem regressão (ver a primeira execução e as correções abaixo). |
 
 Ao terminar, mande o resumo do `RunAllTests` (ou só do `RunPriceTableCsvContractTests`), as linhas `[FAIL]` e `[PERF]`, e o ponto em que a compilação parou, se parar.
 
@@ -375,6 +376,65 @@ Ao terminar, mande o resumo do `RunAllTests` (ou só do `RunPriceTableCsvContrac
 - **10l** falhou: `ADODB.Stream.WriteText` não aceita texto vazio, e `PriceTable_GravarTextoUtf8` disparava 1104. Com texto vazio, a rotina passa a gravar só o BOM, em modo binário (o 10m confere os 3 bytes).
 - **16f** falhou na terceira execução: o teste convertia o metadado `"60.75"` com `CDbl`, que no Windows em português lê o ponto como milhar (6075). Passou a usar `Val`, como o 11p. Era erro do teste, não do módulo; as outras 223 asserções passaram, e os tempos ficaram em 0,203 s (leitura de 2.000 linhas), 0,016 s (`LerMetadados`) e 0,125 s (gravar 2.000 linhas, limite de 1,0 s).
 - A falha do 10l interrompeu o `RunAllTests` inteiro, porque um erro levantado numa macro chamada por `Application.Run` não volta para quem chamou. Os módulos de teste passaram a sinalizar falha com `TstFalhar` (ver o checklist).
+
+---
+
+## spec-011, lote 2 (Steps 3 e 4): roteiro de 2026-12-10
+
+ADO de escrita, configuração e repositório do catálogo central (`Cerulean_DB_TabelasPrecos.xlsx`, aba `Precificacoes_Salvas`). Escrito no macOS e conferido só por script (balanço de blocos, variáveis não declaradas e nomes públicos repetidos). **Ainda não foi compilado nem rodado.** Os testes não tocam em base de produção: criam as próprias bases numa pasta temporária, por `Catalogo_CriarBase`, e apagam tudo no fim.
+
+**Instalar e rodar** (pelo script):
+
+```
+powershell -ExecutionPolicy Bypass -File tools\run_vba_tests.ps1
+```
+
+O script importa os dois módulos novos (`mod_PriceTable_CatalogRepo` e `tst_PriceTable_CatalogTests`, listados em `tools/vba_modulos.txt`) e reinstala o `mod_Config`, o `mod_PriceTable_CsvService` e o `tst_RunAll`. Com Python instalado no Windows (`py` ou `python`), ele também gera as bases sintéticas de `tests/fixtures`, inclusive a nova `mock_Cerulean_DB_TabelasPrecos.xlsx`, e passa essa pasta ao `RunAllTests`. Sem Python, só o teste 08 (fixture) e a integração da spec-009 aparecem como `[SKIP]`.
+
+**O que conferir na saída:**
+
+- A linha `[INFO]` mostra se o provedor `Microsoft.ACE.OLEDB.12.0` existe. Sem ele, os testes 03 a 09 aparecem como `[SKIP]` e o lote não pode ser dado por testado.
+- As linhas `[PERF]`: incluir 200 registros, registrar uma precificação numa base de 200 linhas (limite de 1,5 s) e consultar os 200 registros de uma pasta (limite de 1,0 s).
+- Resultado esperado: cerca de 130 asserções, todas `[PASS]`, e nenhuma regressão nas specs 008, 009 e 010 nem no lote 1.
+
+**Cobertura (teste automático):**
+
+| Item | Teste | Observação |
+|---|---|---|
+| Step 3: `DB_FILE_TABELAS_PRECOS` | 01a | |
+| Step 3: `Ado_Executar` e `SELECT` com apóstrofo | 04 | valor com `'`, `;`, aspas e acento, por parâmetro |
+| Step 4: criar a base com as 21 colunas | 03 | caminho novo, segunda chamada sem efeito, arquivo com outra aba, pasta inexistente |
+| Step 4: duplicidade antes de cada inclusão | 05b a 05d, 08h | mesma chave duas vezes: uma linha só (RF-06) |
+| Step 4: registrar pendentes duas vezes | 06a a 06c | 3 na primeira, 0 na segunda; `lixo.csv` e `#versao;9` ignorados |
+| Step 4: conexão sempre fechada | 03f, 04e, 05as, 06d, 07c | o arquivo pode ser renomeado logo depois, inclusive após erro |
+| Critérios 4 e 5 (catálogo) | 05q, 05r, 06k | `qtd_produtos` e checksum vêm do `.csv` |
+| Critério 6 (sigilo) | 01h | nenhuma coluna de custo, frete, acordo, comissão, outros ou margem |
+| Critérios 6B, 6C e 6D (catálogo) | 05w, 05ab, 05ae, 05af | frete, cotação `5.15`, regime e `versao_layout` |
+| Input Contract 03 | 05ah a 05ar, 07 | por pasta, com ou sem separador no fim, sem diferenciar maiúsculas |
+| Critério 10 (parte do catálogo) | 09 | a listagem completa (com varredura da pasta) é do lote 3 |
+| Base ausente nunca é criada | 06o, 06p | `ERR_ADO_ARQUIVO_AUSENTE` |
+
+**Decisões e diferenças em relação à spec:**
+
+- **Nome do módulo:** a spec o chama de `mod_PriceTable_CatalogRepository` (32 caracteres), e o VBA aceita no máximo 31. O módulo se chama **`mod_PriceTable_CatalogRepo`**, em `src/vba/reports/data/`. As rotinas mantêm os nomes e as assinaturas da spec.
+- **Step 3 já existia:** `Ado_AbrirConexaoExcelEscrita` e `Ado_Executar` vieram com a spec-013, com as assinaturas exatas da spec-011 e a montagem de parâmetros compartilhada com `Ado_ConsultarRegistros` (`AnexarParametros`). Não foram alteradas.
+- **Rotinas públicas a mais:** `Catalogo_Colunas` (as 21 colunas, usadas por `Catalogo_CriarBase` e pelos testes), e no `mod_PriceTable_CsvService` `PriceTable_TextoInvariante` e `PriceTable_LerMomentoInvariante`. A primeira é o que o catálogo usa para gravar números e datas como texto; o adapter (lote 3) a usa em `#salvo_em`, para coincidir com a data e hora do nome do arquivo.
+- `pasta_csv` é gravada e consultada **sem separador no fim**, para `X\.csv` e `X\.csv\` darem o mesmo resultado.
+- `Catalogo_Inserir` exige caminho, nome e número (senão, erro **5**) e não inclui nada se `caminho_csv` já existir. `Catalogo_RegistrarPendentes` usa a mesma regra.
+- Registro com `salvo_em` ilegível usa a data e hora do nome do arquivo. Sem nenhuma das duas, fica fora da consulta, porque não há como ordená-lo.
+- `Catalogo_RegistrarPendentes` dispara `ERR_ADO_ARQUIVO_AUSENTE` sempre que a base não existir, mesmo sem nenhum `.csv` na pasta. O adapter (lote 3) chama em silêncio, como manda o RF-08.
+- `Catalogo_CriarBase` não apaga nada: com a aba já presente, não faz nada; com o arquivo presente sem a aba, acrescenta a aba.
+- As colunas são `TEXT` do ACE (até 255 caracteres). Caminhos do Windows cabem nesse limite (até 260 com a unidade), mas um caminho excepcionalmente longo pode ser recusado.
+- `tst_RunAll` ganhou `TstCaminhoFixture`, usada pelos testes das specs 009, 011 e 013 para achar as bases sintéticas também na pasta do repositório.
+
+**Auditoria (skill `code-spec-validator`), situação em 2026-12-10, antes do teste no Windows:**
+
+| Estágio | Resultado |
+|---|---|
+| 1. Contratos e assinaturas | As 5 rotinas do Module 2 e as 2 do Module 3 seguem as assinaturas da seção 4; Input Contract 03 e Output Contract 02 (21 colunas, todas texto, `caminho_csv` como chave) conferem. Desvios listados acima. |
+| 2. Escopo e referências soltas | Sem `TODO` nem stub. O repositório não usa objetos do Excel nem `MsgBox`, e recebe o caminho da base por parâmetro. `Setup_CriarBaseTabelasPrecos` e as 3 tentativas do RF-07 ficam no adapter (lote 3). |
+| 3. Resiliência | Conexão fechada em todos os caminhos de saída (inclusive erro), base ausente nunca criada pelas rotinas de registro, arquivo com metadados inválidos ignorado. |
+| 4. Testes automáticos | Escritos e registrados no `tst_RunAll`; **ainda não rodados no Windows**. |
 
 ---
 

@@ -15,6 +15,9 @@ Attribute VB_Name = "mod_PriceTable_CsvService"
 '   - PriceTable_LerMetadados        : só o bloco #chave;valor
 '   - PriceTable_LerCsv              : metadados + registros validados (RF-11)
 '   - PriceTable_DecomporNomeArquivo / PriceTable_ListarArquivosValidos
+'   Texto invariante (lote 2, usado pelo catálogo e pelo adapter):
+'   - PriceTable_TextoInvariante     : número, data e booleano como no .csv
+'   - PriceTable_LerMomentoInvariante: "yyyy-mm-dd hh:nn:ss" -> Date
 '   Ainda não incluídas (Step 5, junto do adapter): PriceTable_MontarListaOrdenada,
 '   PriceTable_BuscarUltimaDoDemonstrativo e OrdenarListaPorDataDesc.
 ' Regra DLL: nenhum Range/Worksheet/Workbook/Application/ThisWorkbook/MsgBox/
@@ -622,6 +625,40 @@ Public Function PriceTable_ListarArquivosValidos(ByVal pasta As String, ByVal se
         arq = Dir
     Loop
 Fim:
+End Function
+
+' ==============================================================================
+' TEXTO INVARIANTE (lote 2)
+' ==============================================================================
+
+' ==============================================================================
+' Função: PriceTable_TextoInvariante
+' Finalidade: Converter um valor para texto do mesmo jeito que o .csv o grava,
+'             sem depender da região do Windows: número com ponto decimal e
+'             sem milhar (5.15), data e hora como "yyyy-mm-dd hh:nn:ss",
+'             booleano como true/false. Empty, Null, erro e objeto viram "".
+'             O catálogo grava tudo como texto com esta função, e o adapter a
+'             usa em #salvo_em para coincidir com a data e hora do nome.
+' ==============================================================================
+Public Function PriceTable_TextoInvariante(ByVal valor As Variant) As String
+    PriceTable_TextoInvariante = TextoDe(valor)
+End Function
+
+' ==============================================================================
+' Função: PriceTable_LerMomentoInvariante
+' Finalidade: Ler "yyyy-mm-dd hh:nn:ss" (formato de #salvo_em e da coluna
+'             salvo_em do catálogo) sem CDate, que depende da região.
+' Retorno: True e outMomento preenchido se o texto for uma data e hora válida;
+'          False e outMomento = 0 caso contrário.
+' ==============================================================================
+Public Function PriceTable_LerMomentoInvariante(ByVal texto As String, ByRef outMomento As Date) As Boolean
+    Dim s As String
+
+    outMomento = 0
+    s = Trim$(texto)
+    If Len(s) <> 19 Then Exit Function
+    If Mid$(s, 11, 1) <> " " Or Mid$(s, 14, 1) <> ":" Or Mid$(s, 17, 1) <> ":" Then Exit Function
+    PriceTable_LerMomentoInvariante = MomentoDoNome(Left$(s, 10), Mid$(s, 12, 2) & Mid$(s, 15, 2) & Mid$(s, 18, 2), outMomento)
 End Function
 
 ' ==============================================================================
