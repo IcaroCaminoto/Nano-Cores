@@ -20,11 +20,13 @@ Attribute VB_Name = "mod_PriceTable_UiAdapter"
 '   - PriceTable_Obter*               : leitura dos nomes definidos cfg_*
 ' Fora deste lote (spec-010, Step 8): PriceTable_NovaRevisao e
 '   PriceTable_AntesDeSalvar (RF-19).
-' Integrações (specs 011 e 008): chamadas por Application.Run, qualificadas
-'   pelo nome deste arquivo, para o projeto compilar e funcionar antes delas
-'   existirem (Critério 7) e para nunca rodar a macro de outro demonstrativo
-'   aberto ao mesmo tempo.
+' Integrações: a spec-011 (salvar, listar, recuperar) é chamada diretamente,
+'   porque os módulos dela vão no mesmo projeto e um erro levantado dentro de
+'   uma macro chamada por Application.Run não volta para quem chamou. A
+'   spec-008 ainda é chamada por Application.Run, qualificada pelo nome deste
+'   arquivo, para o projeto compilar antes dela existir (Critério 7).
 ' Dependências: mod_PriceTable_ParamService, mod_PriceTable_Regioes,
+'   mod_PriceTable_PersistAdapter (spec-011, Integration Contracts 01, 02 e 04),
 '   mod_PricingSchema (ABA_PARAMETROS, CELULA_UF), clsListState (localiza a
 '   aba da CfPcfic), formulários frmSalvarPrecificacao e
 '   frmSelecionarPrecificacao (abertos por nome, late binding).
@@ -59,12 +61,8 @@ Public Const ID_HERDADA As Long = 2
 Public Const ERR_ESTRUTURA_PROTEGIDA As Long = vbObjectError + 1201
 Public Const ERR_ABA_PRECIFICACAO As Long = vbObjectError + 1202
 
-' ---- Integrações ---------------------------------------------------------------
-Private Const RUN_SALVAR As String = "PriceTable_SalvarInstantaneo"        ' spec-011
-Private Const RUN_LISTAR As String = "PriceTable_ListarPrecificacoes"      ' spec-011
-Private Const RUN_RECUPERAR As String = "PriceTable_RecuperarIdentificacao" ' spec-011
-Private Const RUN_GERAR As String = "PriceTable_GerarTabela"               ' spec-008
-Private Const SPEC_CSV As String = "spec-011"
+' ---- Integração com a spec-008 (Application.Run) --------------------------------
+Private Const RUN_GERAR As String = "PriceTable_GerarTabela"
 Private Const SPEC_PDF As String = "spec-008"
 Private Const ERR_RUN_FALHOU As Long = 1004                ' Application.Run: macro inexistente
 
@@ -84,7 +82,6 @@ Private mPermitirSalvarComo As Boolean          ' RF-19 (Step 8; reservado)
 Private m_ModoTeste As Boolean                  ' testes: sem MsgBox
 Private m_UltimaMensagem As String              ' testes: última mensagem
 Private m_IntegracaoOk As Boolean               ' resultado da última integração
-Private m_DependenciaAvisada As String          ' spec ausente já avisada nesta ação
 Private m_TextoStatus As String                 ' mensagem do RF-13 na barra de status
 Private m_HoraLimpezaStatus As Date             ' hora do Application.OnTime pendente (0 = nenhum)
 
@@ -94,12 +91,10 @@ Private m_HoraLimpezaStatus As Date             ' hora do Application.OnTime pen
 
 ' Botão Salvar Precificação (RF-01) e clique na caixa (RF-08): mesmo fluxo.
 Public Sub Pricing_SalvarPrecificacao()
-    m_DependenciaAvisada = vbNullString
     Call PriceTable_SolicitarIdentificacao
 End Sub
 
 Public Sub PriceTable_EditarIdentificacao()
-    m_DependenciaAvisada = vbNullString
     Call PriceTable_SolicitarIdentificacao
 End Sub
 
@@ -120,7 +115,6 @@ Public Sub PriceTable_AbrirGeracao()
     Dim condicao As String
     Dim dataPublicacao As Date
 
-    m_DependenciaAvisada = vbNullString
     estado = PriceTable_EstadoIdentificacao()
 
     Select Case estado
@@ -141,8 +135,7 @@ Public Sub PriceTable_AbrirGeracao()
     End Select
 
     ' Lista das precificações salvas (spec-011, Integration Contract 02)
-    lista = ExecutarIntegracao(RUN_LISTAR, SPEC_CSV)
-    If Not m_IntegracaoOk Then Exit Sub
+    If Not ListarPrecificacoesSalvas(lista) Then Exit Sub
 
     Set frm = AbrirFormulario(FORM_SELECIONAR)
     If frm Is Nothing Then Exit Sub
@@ -176,7 +169,7 @@ End Sub
 '   cotacaoSugerida (acréscimo ao Module 2): cotação recuperada (RF-13/RF-20).
 ' Retorno: False se o usuário cancelou ou se a gravação falhou; True quando a
 '          identificação foi gravada, mesmo que o salvamento da spec-011 falhe
-'          ou ainda não esteja instalado (RF-04).
+'          (RF-04).
 ' ==============================================================================
 Public Function PriceTable_SolicitarIdentificacao(Optional ByVal nomeSugerido As String = vbNullString, _
                                                   Optional ByVal numeroSugerido As String = vbNullString, _
@@ -188,7 +181,7 @@ Public Function PriceTable_SolicitarIdentificacao(Optional ByVal nomeSugerido As
     Dim frm As Object
     Dim estadoExcel As Variant
     Dim errNum As Long, errDesc As String
-    Dim resultado As Variant
+    Dim caminhoCsv As String
 
     ' 1. Identificação atual, derivação e estado de destino
     Set derivacao = DerivacaoAtual()
@@ -228,9 +221,8 @@ Public Function PriceTable_SolicitarIdentificacao(Optional ByVal nomeSugerido As
     On Error GoTo 0
 
     ' 8. Salvamento do instantâneo (spec-011, Integration Contract 01)
-    resultado = ExecutarIntegracao(RUN_SALVAR, SPEC_CSV, nome, numero, frete, cotacao)
-    If m_IntegracaoOk Then
-        Mostrar "Precifica" & ChrW(231) & ChrW(227) & "o salva: " & NomeDoArquivo(CStr(resultado)), vbInformation
+    If SalvarInstantaneo(nome, numero, frete, cotacao, caminhoCsv) Then
+        Mostrar "Precifica" & ChrW(231) & ChrW(227) & "o salva: " & NomeDoArquivo(caminhoCsv), vbInformation
     End If
 
     ' 9. A identificação vale mesmo sem o .csv
@@ -383,8 +375,8 @@ End Function
 ' ==============================================================================
 ' Função: PriceTable_TentarRecuperarIdentificacao (RF-13, Integration Contract 04)
 ' Finalidade: Pedir à spec-011 a identificação do .csv mais recente deste
-'             demonstrativo. Macro inexistente ou qualquer erro equivale a
-'             "nada recuperado", em silêncio.
+'             demonstrativo. Qualquer erro equivale a "nada recuperado", em
+'             silêncio.
 ' Parâmetros: saídas nome, número, tipo de frete e (acréscimo ao Module 2,
 '             RF-13/RF-20) cotação do dólar; 0 quando ausente.
 ' Retorno: True quando recuperou nome ou número.
@@ -401,7 +393,7 @@ Public Function PriceTable_TentarRecuperarIdentificacao(ByRef outNome As String,
     outCotacao = 0
 
     On Error Resume Next
-    r = RodarNoArquivo(RUN_RECUPERAR, Array())
+    r = PriceTable_RecuperarIdentificacao()
     If Err.Number <> 0 Then
         Err.Clear
         Exit Function
@@ -582,18 +574,16 @@ End Sub
 Public Sub PriceTable_DefinirModoTeste(ByVal ativo As Boolean)
     m_ModoTeste = ativo
     m_UltimaMensagem = vbNullString
-    m_DependenciaAvisada = vbNullString
 End Sub
 
 Public Function PriceTable_UltimaMensagem() As String
     PriceTable_UltimaMensagem = m_UltimaMensagem
 End Function
 
-' Integration Contract 01 a 03 com a mensagem do Critério 7 (exposto para os
-' testes do Critério 7; o fluxo normal usa ExecutarIntegracao).
+' Integration Contract 03 com a mensagem do Critério 7 (exposto para os testes
+' do Critério 7; o fluxo normal usa ExecutarIntegracao).
 Public Function PriceTable_ExecutarIntegracaoTeste(ByVal macro As String, ByVal specDona As String, _
                                                    ByRef outOk As Boolean) As Variant
-    m_DependenciaAvisada = vbNullString
     PriceTable_ExecutarIntegracaoTeste = ExecutarIntegracao(macro, specDona)
     outOk = m_IntegracaoOk
 End Function
@@ -763,12 +753,44 @@ Private Function AbrirFormulario(ByVal nomeForm As String) As Object
 End Function
 
 ' ==============================================================================
+' Funções Privadas: SalvarInstantaneo e ListarPrecificacoesSalvas
+' Finalidade: Chamar a spec-011 (Integration Contracts 01 e 02). Erro mostra a
+'             mensagem com Err.Description e devolve False; nunca propaga erro.
+'             A identificação e a caixa já gravadas continuam valendo (RF-04).
+' ==============================================================================
+Private Function SalvarInstantaneo(ByVal nome As String, ByVal numero As String, ByVal frete As String, _
+                                   ByVal cotacao As Double, ByRef outCaminho As String) As Boolean
+    On Error GoTo Falha
+    outCaminho = PriceTable_SalvarInstantaneo(nome, numero, frete, cotacao)
+    SalvarInstantaneo = True
+    Exit Function
+
+Falha:
+    MostrarErroDaEtapa "N" & ChrW(227) & "o foi poss" & ChrW(237) & "vel salvar a precifica" & ChrW(231) & ChrW(227) & "o.", _
+                       Err.Number, Err.Description
+End Function
+
+Private Function ListarPrecificacoesSalvas(ByRef outLista As Variant) As Boolean
+    On Error GoTo Falha
+    outLista = PriceTable_ListarPrecificacoes()
+    ListarPrecificacoesSalvas = True
+    Exit Function
+
+Falha:
+    MostrarErroDaEtapa "N" & ChrW(227) & "o foi poss" & ChrW(237) & "vel listar as precifica" & ChrW(231) & ChrW(245) & "es salvas.", _
+                       Err.Number, Err.Description
+End Function
+
+Private Sub MostrarErroDaEtapa(ByVal frase As String, ByVal errNum As Long, ByVal errDesc As String)
+    Mostrar frase & vbCrLf & vbCrLf & "Erro " & ErroLegivel(errNum) & ": " & errDesc, vbCritical
+End Sub
+
+' ==============================================================================
 ' Função Privada: ExecutarIntegracao
-' Finalidade: Chamar uma rotina das specs 011 ou 008 neste arquivo. Macro
-'             inexistente mostra a mensagem do Critério 7 (uma vez por ação:
-'             salvar e listar na mesma geração não repetem o aviso da
-'             spec-011); outro erro mostra Err.Description. Em ambos os casos
-'             devolve Empty e deixa m_IntegracaoOk = False; nunca propaga erro.
+' Finalidade: Chamar uma rotina da spec-008 neste arquivo. Macro inexistente
+'             mostra a mensagem do Critério 7; outro erro mostra
+'             Err.Description. Em ambos os casos devolve Empty e deixa
+'             m_IntegracaoOk = False; nunca propaga erro.
 ' ==============================================================================
 Private Function ExecutarIntegracao(ByVal macro As String, ByVal specDona As String, ParamArray args() As Variant) As Variant
     Dim argumentos As Variant
@@ -786,8 +808,7 @@ Falha:
     errNum = Err.Number
     errDesc = Err.Description
     If errNum = ERR_RUN_FALHOU And InStr(1, errDesc, macro, vbTextCompare) > 0 Then
-        If m_DependenciaAvisada <> specDona Then Mostrar MsgDependencia(specDona), vbExclamation
-        m_DependenciaAvisada = specDona
+        Mostrar MsgDependencia(specDona), vbExclamation
     Else
         Mostrar "Erro ao executar a etapa da " & specDona & ":" & vbCrLf & vbCrLf & _
                 "Erro " & ErroLegivel(errNum) & ": " & errDesc, vbCritical

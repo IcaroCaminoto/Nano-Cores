@@ -19,7 +19,8 @@ Attribute VB_Name = "tst_PriceTable_UiContractTests"
 '         * Critério 19 (PriceTable_DefinirIdentificacao) e estado do RF-03.
 '       Guarda e devolve os nomes cfg_*, a caixa e a coluna A.
 '     Ainda sem teste automático: Critérios 1, 6, 10 e 11 (manuais, ver o
-'     Guia de Testes; o 11 só roda com a spec-011 instalada) e 20 (Step 8).
+'     Guia de Testes; o 11 precisa de um .csv salvo deste demonstrativo) e
+'     20 (Step 8).
 ' Execução: Editor VBA > Janela Imediata (Ctrl+G) >
 '             RunPriceTablePureContractTests
 '             RunPriceTableUiContractTests
@@ -875,7 +876,8 @@ Private Sub UiTest_16_LeituraDosNomes()
 End Sub
 
 ' ------------------------------------------------------------------------------
-' Teste 17: integração ausente (Critério 7)
+' Teste 17: integração ausente (Critério 7; só a spec-008 pode faltar, a
+' spec-011 é chamada diretamente e vai no mesmo projeto)
 ' ------------------------------------------------------------------------------
 Private Sub UiTest_17_IntegracaoAusente()
     Dim ok As Boolean
@@ -886,11 +888,11 @@ Private Sub UiTest_17_IntegracaoAusente()
     Call PriceTable_DefinirIdentificacao("TABELA E", "1002", "CIF")
     PriceTable_DefinirModoTeste True
 
-    r = PriceTable_ExecutarIntegracaoTeste("PriceTable_MacroInexistente_Teste010", "spec-011", ok)
+    r = PriceTable_ExecutarIntegracaoTeste("PriceTable_MacroInexistente_Teste010", "spec-008", ok)
     Verificar Not ok, "17a macro ausente: integracao nao concluida"
     Verificar IsEmpty(r), "17b macro ausente: retorno Empty"
     VerificarIgual PriceTable_UltimaMensagem(), _
-                   "Esta etapa depende da spec-011, que ainda n" & ChrW(227) & "o est" & ChrW(225) & " instalada.", _
+                   "Esta etapa depende da spec-008, que ainda n" & ChrW(227) & "o est" & ChrW(225) & " instalada.", _
                    "17c mensagem do Criterio 7"
     VerificarIgual PriceTable_ObterNomeTabela(), "TABELA E", "17d identificacao mantida"
     VerificarIgual ContarCaixas(), 1, "17e caixa mantida"
@@ -1087,7 +1089,7 @@ End Sub
 ' ------------------------------------------------------------------------------
 ' Teste 21: PriceTable_AoAbrirDemonstrativo (Step 6, Critérios 12 e 13)
 ' Não abre formulário nem mensagem; a recuperação com o .csv (Critério 11)
-' depende da spec-011 e é manual.
+' é manual.
 ' ------------------------------------------------------------------------------
 Private Sub UiTest_21_AoAbrirDemonstrativo()
     Dim sep As String
@@ -1148,7 +1150,7 @@ Private Sub UiTest_21_AoAbrirDemonstrativo()
     ' --- Sem identificação: nada é criado e nada falha ---
     Call LimparIdentificacao
     If PriceTable_TentarRecuperarIdentificacao(n, nu, fr, co) Then
-        TstLog " [SKIP] 21 spec-011 instalada: recuperacao testada a mao (Criterio 11)"
+        TstLog " [SKIP] 21 ha .csv salvo deste demonstrativo: recuperacao testada a mao (Criterio 11)"
     Else
         PriceTable_AoAbrirDemonstrativo
         VerificarIgual PriceTable_EstadoIdentificacao(), ID_AUSENTE, "21q sem identificacao nem .csv: continua ausente"

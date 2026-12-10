@@ -8,7 +8,7 @@
 '               - identificação vinda de outra pasta: a caixa ganha a linha
 '                 "(confirme a identificação)" (RF-14);
 '               - sem identificação: recupera a do último .csv salvo deste
-'                 demonstrativo, se a spec-011 estiver instalada (RF-13).
+'                 demonstrativo, se houver um (spec-011, RF-13).
 '             Nunca exibe formulário nem MsgBox e nunca impede a abertura.
 '             Ao fechar, cancela o temporizador da barra de status (um
 '             Application.OnTime pendente reabriria o arquivo).

@@ -4,7 +4,8 @@ Attribute VB_Name = "tst_PriceTable_AdapterTests"
 ' Finalidade: Auditoria do lote 3 da spec-011 (Steps 5 e 6), conforme a skill
 '             code-spec-validator: o adapter mod_PriceTable_PersistAdapter e as
 '             rotinas puras novas do mod_PriceTable_CsvService.
-'   Os contratos são chamados por Application.Run, exatamente como a spec-010 faz.
+'   Os contratos são chamados diretamente, como a spec-010 faz: um erro levantado
+'   dentro de uma macro chamada por Application.Run não volta para quem chamou.
 '   Nada toca em base ou pasta de produção: o adapter é redirecionado, pelo gancho
 '   PriceTable_PersistenciaAmbienteTeste, para uma pasta temporária
 '   (%TEMP%\nc_spec011e_<data>, apagada no fim) e para bases criadas ali por
@@ -1448,7 +1449,7 @@ Private Function EstadoExcel() As String
 End Function
 
 ' ==============================================================================
-' Chamadas por Application.Run (como a spec-010) e erros
+' Chamadas diretas aos contratos (como a spec-010 faz) e erros
 ' ==============================================================================
 Private Function Rodar(ByVal macro As String, ParamArray args() As Variant) As Variant
     Dim a As Variant
@@ -1457,27 +1458,43 @@ Private Function Rodar(ByVal macro As String, ParamArray args() As Variant) As V
     Rodar = RodarArgs(macro, a)
 End Function
 
+' Despacho pelo nome do contrato; os erros sobem para quem chamou.
 Private Function RodarArgs(ByVal macro As String, ByVal args As Variant) As Variant
-    Dim alvo As String
     Dim n As Long
     Dim b As Long
 
-    alvo = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & macro
     n = UBound(args) - LBound(args) + 1
     b = LBound(args)
-    Select Case n
-        Case 0: RodarArgs = Application.Run(alvo)
-        Case 1: RodarArgs = Application.Run(alvo, args(b))
-        Case 2: RodarArgs = Application.Run(alvo, args(b), args(b + 1))
-        Case 3: RodarArgs = Application.Run(alvo, args(b), args(b + 1), args(b + 2))
-        Case 4: RodarArgs = Application.Run(alvo, args(b), args(b + 1), args(b + 2), args(b + 3))
-        Case Else: Err.Raise 5, "RodarArgs", "Numero de argumentos nao suportado: " & n
+    Select Case macro
+        Case "PriceTable_SalvarInstantaneo"
+            If n = 3 Then
+                RodarArgs = PriceTable_SalvarInstantaneo(CStr(args(b)), CStr(args(b + 1)), CStr(args(b + 2)))
+            ElseIf n = 4 Then
+                RodarArgs = PriceTable_SalvarInstantaneo(CStr(args(b)), CStr(args(b + 1)), CStr(args(b + 2)), CDbl(args(b + 3)))
+            Else
+                Err.Raise 5, "RodarArgs", "Numero de argumentos nao suportado: " & n
+            End If
+        Case "PriceTable_ListarPrecificacoes"
+            RodarArgs = PriceTable_ListarPrecificacoes()
+        Case "PriceTable_RecuperarIdentificacao"
+            RodarArgs = PriceTable_RecuperarIdentificacao()
+        Case "PriceTable_SincronizarCatalogo"
+            RodarArgs = PriceTable_SincronizarCatalogo()
+        Case Else
+            Err.Raise 5, "RodarArgs", "Contrato nao previsto: " & macro
     End Select
 End Function
 
-' Macro Sub (sem retorno) chamada por Application.Run, como o botão faz.
+' Macro Sub (sem retorno), chamada direto como o botão do painel chamaria.
 Private Sub RodarSub(ByVal macro As String)
-    Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & macro
+    Select Case macro
+        Case "Setup_SincronizarCatalogoPrecificacoes"
+            Call Setup_SincronizarCatalogoPrecificacoes
+        Case "Setup_CriarBaseTabelasPrecos"
+            Call Setup_CriarBaseTabelasPrecos
+        Case Else
+            Err.Raise 5, "RodarSub", "Macro nao prevista: " & macro
+    End Select
 End Sub
 
 ' Número do erro da chamada (0 = sem erro); a descrição fica em m_UltimaDescricao.

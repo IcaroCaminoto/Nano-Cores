@@ -23,8 +23,9 @@ Attribute VB_Name = "mod_PriceTable_PersistAdapter"
 ' Erros (vbObjectError + n): 1101 sem produtos, 1102 coluna não encontrada,
 '   1103 demonstrativo fora de pasta local/de rede, 1105 identificação inválida,
 '   1106 Exportações sem cotação. 1104 e 1111 a 1114 vêm do mod_PriceTable_CsvService.
-' Integração: as specs 010 e 008 chamam por Application.Run, com o nome do
-'   arquivo na frente. As funções de 2027 (Pricing_RegimeAtual, Col_CBS etc.,
+' Integração: a spec-010 chama estes contratos diretamente (mesmo projeto),
+'   porque um erro levantado dentro de uma macro chamada por Application.Run
+'   não volta para quem chamou. As funções de 2027 (Pricing_RegimeAtual, Col_CBS etc.,
 '   spec-015) também são chamadas por Application.Run, em tratamento de erro
 '   isolado: no demonstrativo de 2026 elas não existem e equivalem a "vazio".
 ' Ganchos de teste (uso exclusivo de tst_PriceTable_AdapterTests; mesmo padrão do

@@ -232,8 +232,8 @@ Interface da identificação da precificação: botão **Salvar Precificação**
 
 - **Critério 1:** Opções > Gerar Tabela de Preços. Aparece o aviso "Antes de gerar a tabela de preços..." e, logo depois, o formulário.
   - Cancelar encerra sem abrir o seletor.
-  - Salvar cria a caixa em A1:A8 e mostra uma única vez "Esta etapa depende da spec-011, que ainda não está instalada.".
-  - O seletor não abre, porque a lista de precificações vem da spec-011. Por enquanto, o seletor só é testado pelo teste automático, com uma lista sintética.
+  - Salvar cria a caixa em A1:A8 e grava o `.csv` pela spec-011 ("Precificação salva: ...").
+  - Em seguida abre o seletor com as precificações salvas. Gerar mostra "Esta etapa depende da spec-008, que ainda não está instalada." enquanto a spec-008 não existir.
 - **Critérios 15 e 16:** clique em Salvar Precificação.
   - Nome e número vêm sugeridos pelo nome do arquivo e da pasta, se seguirem o padrão `NÚMERO - UF - NOME - REVn`.
   - O frete começa sem seleção e o Salvar fica desabilitado até você escolher CIF ou FOB.
@@ -276,7 +276,7 @@ Abertura do demonstrativo: recuperação da identificação, herança por cópia
 - **Critério 10:** identifique a precificação (Salvar Precificação), salve, feche e reabra. Nome, número, frete e caixa continuam lá, sem formulário na abertura.
 - **Critério 13:** "Salvar como" `... - REV2.xlsm` na mesma pasta (o bloqueio do Salvar como é do Step 8, então por enquanto ele ainda funciona). Reabra a REV2: nenhum formulário nem aviso, a caixa mostra `... · REV2`.
 - **Critério 12:** copie o arquivo para a pasta `...\Paraná\1004 - Curitiba e Região Metropolitana\` com o nome `1004 - PR - CURITIBA E RM - REV1.xlsm` e abra a cópia. A caixa ganha a linha `(confirme a identificação)`. Em Opções > Gerar Tabela de Preços aparece o aviso do RF-14 e o formulário abre com número `1004` e nome `CURITIBA E RM`. Depois de confirmar, a linha some.
-- **Critério 11 (só com a spec-011 instalada):** identifique e salve o `.csv`, feche **sem salvar** o `.xlsm` e reabra. A caixa e os nomes voltam do `.csv` mais recente deste demonstrativo e a barra de status mostra "Identificação recuperada da última precificação salva: ..." por cerca de 5 segundos. Sem a spec-011 a abertura não pode dar erro nem aviso.
+- **Critério 11:** identifique e salve o `.csv`, feche **sem salvar** o `.xlsm` e reabra. A caixa e os nomes voltam do `.csv` mais recente deste demonstrativo e a barra de status mostra "Identificação recuperada da última precificação salva: ..." por cerca de 5 segundos. Sem nenhum `.csv` deste demonstrativo, a abertura não pode dar erro nem aviso.
 - Ao fechar o arquivo logo depois de abrir, ele não pode reabrir sozinho (o `Workbook_BeforeClose` cancela o temporizador da barra de status).
 
 Ao abrir um demonstrativo identificado, o Excel passa a perguntar se quer salvar na hora de fechar: a abertura regrava origem e caixa (spec, seção 3.6).
@@ -284,7 +284,6 @@ Ao abrir um demonstrativo identificado, o Excel passa a perguntar se quer salvar
 **O que ainda não funciona (esperado):**
 
 - Bloqueio de "Salvar como" e botão Nova revisão (Step 8, depende do Module 1 da spec-012): Critério 20.
-- A recuperação (Critério 11) depende da spec-011.
 
 **Diferenças em relação à spec:**
 
@@ -451,7 +450,7 @@ powershell -ExecutionPolicy Bypass -File tools\run_vba_tests.ps1
 
 O script importa os dois módulos novos (`mod_PriceTable_PersistAdapter` e `tst_PriceTable_AdapterTests`, já em `tools/vba_modulos.txt`) e reinstala o `mod_PriceTable_CsvService` e o `tst_RunAll`. Os testes **modificam temporariamente a cópia de teste**: criam abas `tmp_test_s011_1`, `tmp_test_s011_2`... com uma `CfPcfic` sintética em cada uma (a `CfPcfic` verdadeira não é tocada) e as apagam no fim, junto com a pasta `%TEMP%\nc_spec011e_<data e hora>`. Se uma execução for interrompida, a próxima apaga as abas que sobraram. Com a estrutura do arquivo protegida, só os testes que precisam dessas abas aparecem como `[SKIP]`.
 
-**Como os testes isolam o adapter:** o adapter tem três rotinas públicas de teste (`PriceTable_PersistenciaAmbienteTeste`, `PriceTable_PersistenciaMensagem` e `PriceTable_PersistenciaTentativas`), no mesmo padrão do `mod_PriceTable_UiAdapter`. Com o gancho ligado, o adapter lê a pasta, o nome do demonstrativo, a base do catálogo, o regime, a vigência, o município e a tabela do teste em vez de `ThisWorkbook` e da base de produção, e as mensagens não abrem `MsgBox` (ficam guardadas). Sem o gancho, o adapter lê tudo do Excel como na spec. Os contratos são chamados por `Application.Run`, exatamente como a spec-010 faz.
+**Como os testes isolam o adapter:** o adapter tem três rotinas públicas de teste (`PriceTable_PersistenciaAmbienteTeste`, `PriceTable_PersistenciaMensagem` e `PriceTable_PersistenciaTentativas`), no mesmo padrão do `mod_PriceTable_UiAdapter`. Com o gancho ligado, o adapter lê a pasta, o nome do demonstrativo, a base do catálogo, o regime, a vigência, o município e a tabela do teste em vez de `ThisWorkbook` e da base de produção, e as mensagens não abrem `MsgBox` (ficam guardadas). Sem o gancho, o adapter lê tudo do Excel como na spec. Os contratos são chamados diretamente, como a spec-010 faz (ver "Primeira execução" abaixo).
 
 **O que conferir na saída:**
 
@@ -483,7 +482,7 @@ O script importa os dois módulos novos (`mod_PriceTable_PersistAdapter` e `tst_
 **Teste manual (só o Excel do Windows mostra):**
 
 1. **Aviso do RF-07 de verdade.** Com a base central renomeada, salve uma precificação pelo botão: a mensagem "A precificação foi salva, mas não foi registrada no catálogo central..." aparece uma vez (depois de cerca de 2 s) e a spec-010 mostra "Precificação salva: ...". Os testes automáticos só conferem o texto.
-2. **Ciclo completo pela interface** (botão Salvar Precificação, Gerar Tabela de Preços, seletor, fechar sem salvar e reabrir): o `.csv` aparece em `<pasta da tabela>\.csv`, o seletor lista as precificações com a revisão certa e a abertura recupera nome, número, frete e cotação (spec-010, Critério 11). A mensagem "depende da spec-011" deve sumir.
+2. **Ciclo completo pela interface** (botão Salvar Precificação, Gerar Tabela de Preços, seletor, fechar sem salvar e reabrir): o `.csv` aparece em `<pasta da tabela>\.csv`, o seletor lista as precificações com a revisão certa e a abertura recupera nome, número, frete e cotação (spec-010, Critério 11). Erros de validação (por exemplo, arquivo nunca salvo) aparecem numa mensagem "Não foi possível salvar a precificação.", nunca na caixa de erro do VBA.
 3. **Critério 9 com a região em inglês (EUA).** Mude o formato regional do Windows para Inglês (Estados Unidos), rode o `RunAllTests` de novo e confira que os testes continuam todos `[PASS]` (o `.csv` não pode depender de `,` ou `.` regional). Volte para Português (Brasil) depois.
 4. **Criar a base de verdade** (uma única vez): `Setup_CriarBaseTabelasPrecos` mostra o caminho completo e pede confirmação antes de criar `Cerulean_DB_TabelasPrecos.xlsx` em `G:\Ícaro\Cerulean_DB\sheets\database\`. Só rode quando for implantar. Em seguida, `Setup_SincronizarCatalogoPrecificacoes` informa quantos `.csv` foram registrados.
 5. **Rede.** O Critério 10 (1,5 s para registrar no catálogo e 1,0 s para listar 200) foi medido só com arquivos locais. Meça uma vez com a base no servidor.
@@ -516,7 +515,13 @@ O script importa os dois módulos novos (`mod_PriceTable_PersistAdapter` e `tst_
 | 1. Contratos e assinaturas | As 4 funções e as 2 macros do Module 5 seguem as assinaturas da seção 4 e dos Integration Contracts 01, 02 e 04 (tipos de retorno e posições de `Array` e matriz). `PriceTable_MontarListaOrdenada` e `PriceTable_BuscarUltimaDoDemonstrativo` seguem o Module 1. Output Contract 02: o adapter preenche `#registros` e `#checksum_preco_final_caixa` com a mesma função do serializador antes de `Catalogo_Inserir`. Desvios listados acima (nome do módulo, três rotinas de teste, Código de Barras opcional). |
 | 2. Escopo e referências soltas | Sem `TODO` nem stub. O adapter não formata CSV, não escreve SQL e não abre formulário; o serviço puro continua sem `Range`, `Worksheet`, `Application`, `ThisWorkbook` e `MsgBox` (conferido por busca). Única interface: o aviso do RF-07 e as macros `Setup_*`. |
 | 3. Resiliência | Estado do Excel restaurado em todas as saídas de `SalvarInstantaneo` e `ListarPrecificacoes` (normal e erro); conexão ADO fechada em cada tentativa; `RecuperarIdentificacao` e `SincronizarCatalogo` nunca disparam erro; pasta `.csv` não é criada se a validação ou a leitura da tabela falharem; listagem e recuperação com pasta ausente, vazia ou inválida devolvem `Empty`. |
-| 4. Testes automáticos | Escritos e registrados no `tst_RunAll` (linha da spec-011, lote 3); **ainda não compilados nem rodados no Windows.** |
+| 4. Testes automáticos | Escritos e registrados no `tst_RunAll` (linha da spec-011, lote 3). Primeira e segunda execuções interrompidas (abaixo); **terceira execução pendente.** |
+
+**Primeira execução e correções (2026-12-10):**
+
+- **1ª execução: erro de compilação** em `CaminhoTemp` (linha 1691 no editor). A função tinha sido renomeada de `Caminho` para `CaminhoTemp`, mas a linha do retorno continuou atribuindo a `Caminho`, que o `Option Explicit` acusa como variável não definida. A checagem por script não pegou porque tratava todo `Dim` do arquivo como declaração de módulo, inclusive os de dentro das rotinas; corrigida.
+- **2ª execução: teste 01 inteiro aprovado (35/35); parou no 02a** com a caixa de erro do VBA ("Salve o demonstrativo em uma pasta local ou de rede..."). O erro 1103 saiu do jeito certo, mas os testes chamavam os contratos por `Application.Run`, e um erro levantado dentro de uma macro chamada assim não volta para quem chamou (o mesmo fato já registrado no lote 1 e no checklist). A interface da spec-010 tinha o mesmo problema em produção: qualquer erro de validação abriria a caixa do VBA para o usuário.
+- **Correção (spec-010 v1.6.0, spec-011 v1.5.1):** o `mod_PriceTable_UiAdapter` chama `PriceTable_SalvarInstantaneo`, `PriceTable_ListarPrecificacoes` e `PriceTable_RecuperarIdentificacao` diretamente e mostra "Não foi possível salvar a precificação." ou "Não foi possível listar as precificações salvas." com o erro. Saíram o aviso "depende da spec-011" e o controle de aviso único por ação, que só existiam enquanto a spec-011 faltava; o Critério 7 fica só para a spec-008, que continua por `Application.Run`. Os testes do lote 3 também chamam direto, e o teste 17 da spec-010 passou a usar "spec-008".
 
 ---
 
