@@ -1,7 +1,7 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 15:27:12
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 16:01:13
 Arquivo: dev_Demonstrativo de precificação.xlsm
-Commit: b1210dc Corrige a compilação do tst_PriceTable_AdapterTests: retorno de CaminhoTemp
+Commit: 847597e Chama a spec-011 diretamente na spec-010, sem Application.Run
 ##########################################################
 
   fixture: gen_mock_custos.py ok
@@ -13,10 +13,10 @@ INSTALAÇÃO
   manual: src/vba/pricing/services/sheet_AreaCartoes.vb (sem mudança)
   manual: src/vba/pricing/services/sheet_TabelaCustos.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_BeforePrint.vb (sem mudança)
-  manual: src/vba/pricing/services/workbook_Open.vb (sem mudança)
+  manual: src/vba/pricing/services/workbook_Open.vb (MUDOU desde a última execução: cole à mão)
 
 ##########################################################
-RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 15:27:17
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 16:01:19
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -473,8 +473,8 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19w condicao vazia volta a 30 dias
  [PASS] 19x Cancelar: nenhum arquivo
  [PASS] 20a sincronizar a caixa < 0,2 s (0,000 s)
- [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,012 s)
- [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,012 s)
+ [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,016 s)
+ [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,016 s)
  [PASS] 21a nova revisao: identificada
  [PASS] 21b origem atualizada para o arquivo atual
  [PASS] 21c caixa recriada na abertura
@@ -632,7 +632,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 10k pasta inexistente dispara 1104
  [PASS] 10l texto vazio grava sem erro
  [PASS] 10m arquivo vazio = so o BOM (3 bytes)
- [PERF] leitura de 2000 linhas: 0,191 s
+ [PERF] leitura de 2000 linhas: 0,313 s
  [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
  [PASS] 11b matriz com N linhas
  [PASS] 11c matriz com 14 posicoes
@@ -726,7 +726,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 15m linha com # depois do cabecalho nao vira metadado
  [PASS] 15n LerCsv desse mesmo arquivo e recusado
  [PASS] 15o valor entre aspas com ; e aspas duplicadas
- [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,000 s
+ [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,016 s
  [PASS] 15p leitura parcial do arquivo grande
  [PASS] 16a 3 registros apesar das quebras dentro dos campos
  [PASS] 16b quebra LF dentro do campo preservada
@@ -734,7 +734,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 16d o registro seguinte continua intacto
  [PASS] 16e preco do registro com quebra
  [PASS] 16f checksum 10.5 + 20.25 + 30
- [PERF] serializar e gravar 2.000 linhas: 0,156 s | 199 KB
+ [PERF] serializar e gravar 2.000 linhas: 0,078 s | 199 KB
  [PASS] 17a gravar o .csv de 2.000 linhas leva menos de 1,0 s (Criterio 10)
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Falhas: 0
@@ -868,9 +868,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Fa
  [PASS] 08g Catalogo_Existe na fixture
  [PASS] 08h só a linha nova entra; a existente não duplica
  [PASS] 08i a linha nova aparece na consulta
- [PERF] incluir 200 registros numa conexão: 0,566 s
+ [PERF] incluir 200 registros numa conexão: 0,477 s
  [PASS] 09a 200 registros incluídos
- [PERF] registrar uma precificação (base com 200 linhas, local): 0,031 s
+ [PERF] registrar uma precificação (base com 200 linhas, local): 0,016 s
  [PASS] 09b registrar no catálogo < 1,5 s (Critério 10, base local)
  [PERF] consultar 201 registros da pasta: 0,125 s
  [PASS] 09c consulta devolve os 201 registros
@@ -917,6 +917,369 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 01ag pasta vazia (Empty)
  [PASS] 01ah sem o mais novo, vale o anterior
  [PASS] 01ai sem cotação: 0
+ [PASS] 02a Salvar sem pasta: 1103 (antes do 1105)
+ [PASS] 02b mensagem do 1103
+ [PASS] 02c estado do Excel restaurado depois do erro
+ [PASS] 02d Listar sem pasta: 1103
+ [PASS] 02e estado restaurado (Listar)
+ [PASS] 02f Recuperar sem pasta: Empty, sem erro (Empty)
+ [PASS] 02g Salvar em endereço http: 1103
+ [PASS] 02h Listar em endereço http: 1103
+ [PASS] 02i Recuperar em endereço http: Empty (Empty)
+ [PASS] 02j nome vazio: 1105
+ [PASS] 02k nome só com espaços: 1105
+ [PASS] 02l número vazio: 1105
+ [PASS] 02m frete vazio: 1105 (Critério 6B)
+ [PASS] 02n frete que não é CIF nem FOB: 1105
+ [PASS] 02o estado restaurado depois do 1105
+ [PASS] 02p Exportações com cotação 0: 1106 (Critério 6C)
+ [PASS] 02q mensagem do 1106 fala da cotação
+ [PASS] 02r Exportações sem o 4º argumento: 1106
+ [PASS] 02s cotação negativa: 1106
+ [PASS] 02t estado restaurado depois do 1106
+ [PASS] 02u nenhuma validação criou a pasta .csv
+ [PASS] 02v tabela sem nenhuma linha com Código: 1101
+ [PASS] 02w mensagem do 1101
+ [PASS] 02x estado restaurado depois do 1101
+ [PASS] 02y 1101 antes de criar a pasta .csv
+ [PASS] 02z tabela sem a coluna Preço Final Caixa: 1102
+ [PASS] 02aa a mensagem informa a coluna
+ [PASS] 02ab estado restaurado depois do 1102
+ [PASS] 02ac tabela sem a coluna IPI: 1102
+ [PASS] 02ad a mensagem informa IPI
+ [PASS] 02ae nenhuma falha de coluna criou a pasta .csv
+ [PASS] 03a a pasta .csv não existe antes do primeiro salvamento
+ [PASS] 03b o primeiro salvamento criou a pasta .csv
+ [PASS] 03c o caminho devolvido está na pasta .csv do demonstrativo
+ [PASS] 03d o arquivo existe
+ [PASS] 03e estado do Excel restaurado
+ [PASS] 03f nenhum aviso quando o catálogo funciona
+ [PASS] 03g uma tentativa no catálogo
+ [PASS] 03h o nome segue o padrão do RF-03
+ [PASS] 03i nome no arquivo
+ [PASS] 03j número no arquivo
+ [PASS] 03k PriceTable_LerCsv: 3 registros (a linha sem Código fica de fora)
+ [PASS] 03l #registros = 3 (Critério 5)
+ [PASS] 03m checksum = soma dos preços finais por caixa (Critério 4)
+ [PASS] 03n #versao 1
+ [PASS] 03o #nome_tabela
+ [PASS] 03p #numero_tabela
+ [PASS] 03q #tipo_frete (Critério 6B)
+ [PASS] 03r #salvo_em no formato yyyy-mm-dd hh:nn:ss
+ [PASS] 03s #salvo_em coincide com a data e hora do nome (Now capturado uma vez)
+ [PASS] 03t #usuario preenchido
+ [PASS] 03u #uf_tabela pela faixa do número
+ [PASS] 03v #estado_tabela
+ [PASS] 03w #demonstrativo
+ [PASS] 03x #revisao derivada do nome do arquivo
+ [PASS] 03y #uf_destino = AreaCartoes!E9
+ [PASS] 03z #pacote_custos = pacote ativo
+ [PASS] 03aa #cotacao_dolar vazio fora de Exportações
+ [PASS] 03ab #regime vazio
+ [PASS] 03ac #data_vigencia vazia
+ [PASS] 03ad registro 1: código
+ [PASS] 03ae registro 1: descrição
+ [PASS] 03af código de barras com zero à esquerda
+ [PASS] 03ag qtd_padrao
+ [PASS] 03ah peso_kg
+ [PASS] 03ai ipi (layout 1)
+ [PASS] 03aj icms_st
+ [PASS] 03ak preço base caixa
+ [PASS] 03al preço base unitário
+ [PASS] 03am preço final caixa: Round(112,754; 2)
+ [PASS] 03an preço final unitário
+ [PASS] 03ao preço final unitário: Round(18,786; 2)
+ [PASS] 03ap posição 13 (cbs) no layout 1 (Empty)
+ [PASS] 03aq posição 14 (ibs) no layout 1 (Empty)
+ [PASS] 03ar registro 3: código
+ [PASS] 03as descrição com aspas e ponto e vírgula
+ [PASS] 03at qtd_padrao vazia não vira 0 (Empty)
+ [PASS] 03au ipi não numérico não vira 0 (Empty)
+ [PASS] 03av preço vazio não vira 0 (Empty)
+ [PASS] 03aw preço final vazio não vira 0 (Empty)
+ [PASS] 03ax preço em texto não vira 0 (Empty)
+ [PASS] 03ay o custo não está no .csv
+ [PASS] 03az frete, acordo, comissão e outros não estão no .csv
+ [PASS] 03ba a margem bruta não está no .csv
+ [PASS] 03bb o cabeçalho não tem custo, frete, acordo, comissão, outros nem margem
+ [PASS] 03bc uma linha no catálogo
+ [PASS] 03bd catálogo: nome_tabela
+ [PASS] 03be catálogo: numero_tabela
+ [PASS] 03bf catálogo: qtd_produtos = #registros (Critério 5)
+ [PASS] 03bg catálogo: checksum
+ [PASS] 03bh catálogo: versao_layout
+ [PASS] 03bi catálogo: uf_tabela
+ [PASS] 03bj catálogo: estado_tabela
+ [PASS] 03bk catálogo: revisao
+ [PASS] 03bl catálogo: tipo_frete (Critério 6B)
+ [PASS] 03bm catálogo: regime vazio
+ [PASS] 03bn catálogo: cotacao_dolar vazia
+ [PASS] 03bo catálogo: pasta_csv
+ [PASS] 03bp catálogo: pasta_demonstrativo
+ [PASS] 03bq catálogo: arquivo_csv
+ [PASS] 03br catálogo: id_precificacao
+ [PASS] 03bs catálogo: salvo_em igual ao do .csv
+ [PASS] 03bt catálogo: demonstrativo
+ [PASS] 03bv quatro salvamentos, quatro caminhos distintos
+ [PASS] 03bw os quatro arquivos existem (nenhum foi sobrescrito)
+ [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-10_160123-2.csv
+ [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-10_160123-3.csv
+ [PASS] 03bx os quatro estão no catálogo, sem duplicar
+ [PASS] 03by nome com / : e _ gera arquivo válido
+ [PASS] 03bz o nome sanitizado ainda segue o padrão
+ [PASS] 03ca / : e _ viram -
+ [PASS] 03cb #nome_tabela guarda o nome original
+ [PASS] 03cc "CIF " com espaço é aceito como CIF (Critério 6B)
+ [PASS] 03cd cotação ignorada fora de Exportações (Critério 6C)
+ [PASS] 03ce sem a coluna Código de Barras o salvamento funciona
+ [PASS] 03cf código de barras vazio
+ [PASS] 04a #cotacao_dolar;5.15 no .csv
+ [PASS] 04b #uf_tabela EX
+ [PASS] 04c #tipo_frete FOB
+ [PASS] 04d nome com acentos preservado (UTF-8)
+ [PASS] 04e catálogo: cotacao_dolar = 5.15
+ [PASS] 04f catálogo: uf_tabela EX
+ [PASS] 04g recupera o número
+ [PASS] 04h recupera o frete (4ª posição)
+ [PASS] 04i recupera a cotação na 5ª posição (Critério 6C)
+ [PASS] 05a 3 registros no layout 2
+ [PASS] 05b #versao;2
+ [PASS] 05c #regime;RTC_2027
+ [PASS] 05d #data_vigencia;2027-01-01 (Date)
+ [PASS] 05e #municipio_ibge;4106902 (número)
+ [PASS] 05f o arquivo traz #versao;2
+ [PASS] 05g sem a coluna ipi (Critério 6E)
+ [PASS] 05h colunas cbs e ibs
+ [PASS] 05i colunas preco_sem_cbs_ibs_*
+ [PASS] 05j sem preco_base_caixa
+ [PASS] 05k posição 7 (ipi) vazia no layout 2 (Empty)
+ [PASS] 05l posição 13 = cbs
+ [PASS] 05m posição 14 = ibs
+ [PASS] 05n posição 9 = preço sem CBS/IBS caixa
+ [PASS] 05o posição 10 = preço sem CBS/IBS unitário
+ [PASS] 05p preço final caixa
+ [PASS] 05q preço final unitário
+ [PASS] 05r cbs vazio não vira 0 (Empty)
+ [PASS] 05s o custo não está no .csv de 2027
+ [PASS] 05t catálogo: versao_layout = 2
+ [PASS] 05u catálogo: regime = RTC_2027
+ [PASS] 05v vigência em texto yyyy-mm-dd
+ [PASS] 05w vigência como serial do Excel
+ [PASS] 05x vigência inválida fica vazia, sem erro
+ [PASS] 05y município vazio (maior alíquota da UF)
+ [PASS] 05z vigência vazia fica vazia
+ [PASS] 05aa LEGADO_PIS_COFINS: layout da versão 1
+ [PASS] 05ab o regime é gravado como veio
+ [PASS] 05ac regime 2027 sem as colunas do schema de 2027: 1102
+ [PERF] salvar com o catálogo indisponível (3 tentativas): 1,25 s
+ [PASS] 06a o .csv foi gravado mesmo sem o catálogo
+ [PASS] 06b o caminho foi devolvido normalmente, sem erro
+ [PASS] 06c três tentativas antes de desistir (RF-07)
+ [PASS] 06d esperas entre as tentativas (Application.Wait de 1 s, duas vezes; pelo menos 1 s no total)
+ [PASS] 06e e não mais do que o necessário
+ [PASS] 06f o aviso do RF-07, com o texto da spec
+ [PASS] 06g estado do Excel restaurado
+ [PASS] 06h a base não foi criada pelo salvamento (nunca cria a base)
+ [PASS] 06i base restaurada, ainda vazia
+ [PASS] 06j a listagem registrou o arquivo pendente (RF-08)
+ [PASS] 06k a listagem traz o arquivo
+ [PASS] 06l caminho completo
+ [PASS] 06m segunda listagem: sem duplicar
+ [PASS] 06n sincronizar de novo não inclui nada
+ [PASS] 07a pasta .csv vazia: Empty (Empty)
+ [PASS] 07b sem pasta .csv: Empty, sem erro (Empty)
+ [PASS] 07d o catálogo começa só com o registro do arquivo apagado
+ [PASS] 07e (catálogo) exatamente os três válidos
+ [PASS] 07e (catálogo) cinco colunas
+ [PASS] 07e (catálogo) 1º: a REV2, a mais recente
+ [PASS] 07e (catálogo) 2º: REV1 das 16:00
+ [PASS] 07e (catálogo) 3º: REV1 das 14:32:07
+ [PASS] 07e (catálogo) nome da tabela
+ [PASS] 07e (catálogo) número
+ [PASS] 07e (catálogo) data e hora (Date)
+ [PASS] 07e (catálogo) data e hora do mais antigo
+ [PASS] 07e (catálogo) revisão do que a REV2 salvou
+ [PASS] 07e (catálogo) revisão do 2º
+ [PASS] 07e (catálogo) revisão do 3º
+ [PASS] 07f a sincronização registrou os 3 válidos; o registro do arquivo apagado continua lá
+ [PASS] 07g estado do Excel restaurado
+ [PASS] 07h (segunda chamada) exatamente os três válidos
+ [PASS] 07h (segunda chamada) cinco colunas
+ [PASS] 07h (segunda chamada) 1º: a REV2, a mais recente
+ [PASS] 07h (segunda chamada) 2º: REV1 das 16:00
+ [PASS] 07h (segunda chamada) 3º: REV1 das 14:32:07
+ [PASS] 07h (segunda chamada) nome da tabela
+ [PASS] 07h (segunda chamada) número
+ [PASS] 07h (segunda chamada) data e hora (Date)
+ [PASS] 07h (segunda chamada) data e hora do mais antigo
+ [PASS] 07h (segunda chamada) revisão do que a REV2 salvou
+ [PASS] 07h (segunda chamada) revisão do 2º
+ [PASS] 07h (segunda chamada) revisão do 3º
+ [PASS] 07i segunda chamada: sem duplicar
+ [PASS] 07j (catálogo indisponível: varredura da pasta) exatamente os três válidos
+ [PASS] 07j (catálogo indisponível: varredura da pasta) cinco colunas
+ [PASS] 07j (catálogo indisponível: varredura da pasta) 1º: a REV2, a mais recente
+ [PASS] 07j (catálogo indisponível: varredura da pasta) 2º: REV1 das 16:00
+ [PASS] 07j (catálogo indisponível: varredura da pasta) 3º: REV1 das 14:32:07
+ [PASS] 07j (catálogo indisponível: varredura da pasta) nome da tabela
+ [PASS] 07j (catálogo indisponível: varredura da pasta) número
+ [PASS] 07j (catálogo indisponível: varredura da pasta) data e hora (Date)
+ [PASS] 07j (catálogo indisponível: varredura da pasta) data e hora do mais antigo
+ [PASS] 07j (catálogo indisponível: varredura da pasta) revisão do que a REV2 salvou
+ [PASS] 07j (catálogo indisponível: varredura da pasta) revisão do 2º
+ [PASS] 07j (catálogo indisponível: varredura da pasta) revisão do 3º
+ [PASS] 07k estado do Excel restaurado
+ [PASS] 08a sem pasta .csv: Empty, sem erro (Empty)
+ [PASS] 08b pasta .csv vazia: Empty (Empty)
+ [PASS] 08c Array de 5 posições
+ [PASS] 08d Exemplo01 recupera o .csv mais recente dele, mesmo com um mais novo do Exemplo02 (Critério 12)
+ [PASS] 08e número
+ [PASS] 08f caminho do .csv
+ [PASS] 08g tipo de frete
+ [PASS] 08h cotação 0 quando o arquivo não tem o metadado
+ [PASS] 08i Exemplo02 recupera o dele
+ [PASS] 08j demonstrativo sem .csv: Empty (Empty)
+ [PASS] 08k a recuperação não grava nada
+ [PERF] recuperar a identificação com 200 arquivos (100 mais novos de outro demonstrativo): 0,906 s
+ [PASS] 08m com 200 arquivos acha o do Exemplo01
+![FAIL] 08n menos de 0,5 s com 200 arquivos (Critério 12)
+ [PASS] 09a base ausente: 0 registros, sem erro
+ [PASS] 09b a macro de implantação mostra o motivo da falha
+ [PASS] 09c sincronizar não cria a base
+ [PASS] 09d a macro criou a base
+ [PASS] 09e mensagem de base criada
+ [PASS] 09f aba Precificacoes_Salvas
+ [PASS] 09g as 21 colunas, na ordem do Output Contract 02
+ [PASS] 09h base nova vazia
+ [PASS] 09i base existente: avisa e não altera
+ [PASS] 09j o arquivo não mudou
+ [PASS] 09k pasta inexistente: mensagem de falha, sem erro
+ [PASS] 09l a macro informa 1 registro incluído
+ [PASS] 09m o .csv foi registrado
+ [PASS] 09n segunda vez: 0 registros
+ [PASS] 09o sem duplicar
+ [PASS] 09p PriceTable_SincronizarCatalogo devolve Long
+ [PASS] 09q nada a incluir
+ [WARN] 10 CfPcfic real: o salvamento falhou (-2147220403): Não há produtos precificados para salvar.
+ [WARN] 10 isso depende do conteúdo deste arquivo (tabela vazia ou colunas diferentes); confira se é esperado.
+ [PERF] salvar 2.000 linhas (.csv e catálogo): 0,438 s
+ [PASS] 11a salvar 2.000 linhas em menos de 2,5 s (1,0 s do .csv mais 1,5 s do catálogo; Critério 10)
+ [PASS] 11b o .csv tem as 2.000 linhas
+ [PERF] primeira listagem (registra 200 pendentes): 2,688 s
+ [PASS] 11c os 200 foram registrados na primeira listagem
+ [PERF] listar 200 precificações (catálogo): 0,293 s
+ [PASS] 11d 200 linhas na matriz
+ [PASS] 11e listar 200 precificações em menos de 1,0 s (Critério 10)
+ [PERF] listar 200 precificações (só pela varredura da pasta): 0,277 s
+ [PASS] 11f varredura: 200 linhas
+==========================================================
+EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 3): 280 asserções | Aprovadas: 279 | Falhas: 1
+==========================================================
+![ERRO] tst_PriceTable_AdapterTests (-2147220505): Uma ou mais assercoes contratuais da SPEC-011 (adapter) falharam.
 
-RunAllTests NÃO terminou: Exceção de HRESULT: 0x800A9C68
-Cursor do Editor VBA (provável ponto do erro de compilação): mod_PriceTable_PersistAdapter, linha 166: Err.Raise errNum, errSrc, errDesc
+>>> RunPdfCoreContractTests
+--- AUDITORIA DE CONTRATOS (SPEC-008 / STEP 2: NUCLEO DE PDF) ---
+ [PASS] Helvetica 'A' = 667
+ [PASS] Helvetica-Bold 'A' = 722
+ [PASS] Helvetica espaco (32) = 278
+ [PASS] Helvetica ultimo codigo (255) = 500
+ [PASS] Helvetica e-agudo (233) = 556
+ [PASS] Travessao (WinAnsi 151) = 1000
+ [PASS] Largura de 'R$ 12.345,67' a 8 pt
+ [PASS] Largura de texto vazio = 0
+ [PASS] W1252: travessao vira 151
+ [PASS] W1252: ponto medio fica 183
+ [PASS] W1252: euro vira 128
+ [PASS] W1252: tab e quebras viram espaco
+ [PASS] W1252: fora da WinAnsi vira ?
+ [PASS] W1252: acento Latin-1 preservado
+ [PASS] Escapar: \ ( )
+ [PASS] Escapar: texto sem especiais nao muda
+ [PASS] Num: 595.28
+ [PASS] Num: inteiro
+ [PASS] Num: ponto decimal
+ [PASS] Num: negativo
+ [PASS] Num: arredonda para 2 casas
+ [PASS] Quebra: texto que cabe fica em 1 linha
+ [PASS] Quebra: texto que cabe volta igual
+ [PASS] Quebra por palavras: 3 linhas
+ [PASS] Quebra por palavras: nada se perde
+ [PASS] Palavra longa: quebrada em 4 linhas
+ [PASS] Palavra longa: os caracteres se mantem
+ [PASS] Palavra longa: toda linha cabe na largura
+ [PASS] Palavra longa na frase: toda linha cabe
+ [PASS] Palavra longa na frase: a palavra anterior fica sozinha
+ [PASS] Palavra longa na frase: nada se perde
+ [PASS] Palavra longa na frase: 6 linhas
+ [PASS] Palavra longa na frase: o resto continua com a seguinte
+ [PASS] Largura minuscula: 1 caractere por linha
+ [PASS] R$ 12.345,67 na coluna de preco: fonte reduzida entre 6 e 8 pt (6,9)
+ [PASS] R$ 12.345,67 reduzido cabe na coluna
+ [PASS] R$ 12.345,67: maior tamanho em passos de 0,1 pt
+ [PASS] R$ 12.345,67: 6,9 pt
+ [PASS] Texto que cabe mantem o tamanho
+ [PASS] Texto vazio mantem o tamanho
+ [PASS] Texto que nao cabe nem a 6 pt: volta o minimo
+ [PASS] Texto que nao cabe a 6 pt: condicao do W7
+ [PASS] Doc 1 pagina: QtdPaginas = 1
+ [PASS] Criterio 8 (1 pagina): xref, startxref e streams
+ [PASS] Doc 1 pagina: 6 objetos (4 fixos + pagina + conteudo)
+ [PASS] Doc 1 pagina: 1 objeto /Page
+ [PASS] Doc 1 pagina: /Count 1
+ [PASS] Doc 1 pagina: rodape 'Pagina 1 de 1'
+ [PASS] Doc 1 pagina sem imagem: nenhum /XObject
+ [PASS] Sem data de criacao nem identificador
+ [PASS] Doc 3 paginas: QtdPaginas = 3
+ [PASS] Criterio 8 (3 paginas + imagem): xref, startxref e streams
+ [PASS] Doc 3 paginas: 11 objetos (4 fixos + 3 x 2 + 1 imagem)
+ [PASS] Doc 3 paginas: 3 objetos /Page
+ [PASS] Doc 3 paginas: /Kids e /Count
+ [PASS] Doc 3 paginas: {p} e {n} trocados em cada pagina
+ [PASS] Doc 3 paginas: nenhum marcador sobrando
+ [PASS] Imagem repetida: um unico XObject
+ [PASS] Recurso /XObject nas paginas 1 e 3
+ [PASS] Pagina 2 (objeto 7) sem /XObject
+ [PASS] XObject /DCTDecode com largura, altura e tamanho do JPEG
+ [PASS] Imagem desenhada com cm e Do
+ [PASS] Stream da imagem encontrado
+ [PASS] Bytes do JPEG copiados sem recompressao
+ [PASS] Criterio 11: dois documentos iguais geram bytes identicos
+ [PASS] Criterio 11: Finalizar de novo gera os mesmos bytes
+ [PASS] Texto especial escapado e em WinAnsi (1 byte por caractere)
+ [PASS] Texto: fonte, cor e posicao de cima para baixo
+ [PASS] Primeira primitiva cria a pagina 1
+ [PASS] Documento novo: 0 paginas
+ [PASS] Documento vazio: PDF valido
+ [PASS] Documento vazio: Finalizar gera 1 pagina
+ [PASS] Fixture JPEG com 662 bytes
+ [PASS] LerJpeg: devolve Byte()
+ [PASS] LerJpeg: dimensoes do SOF0
+ [PASS] LerJpeg: bytes iguais aos gravados
+ [PASS] LerJpeg: arquivo que nao e JPEG devolve Empty
+ [PASS] LerJpeg: JPEG truncado devolve Empty
+ [PASS] LerJpeg: arquivo ausente devolve Empty
+ [PASS] GravarBytes: arquivo com o tamanho dos bytes
+ [PASS] GravarBytes: substitui arquivo existente
+ [PASS] GravarBytes: arquivo bloqueado gera 1031
+ [PASS] GravarBytes: pasta inexistente gera 1032
+==========================================================
+SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
+==========================================================
+
+==========================================================
+RESUMO RunAllTests (DEMONSTRATIVO)
+ OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,08s
+ OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,53s
+ OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,15s
+ OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,09s
+ OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,71s
+ OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 0,97s
+ OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 1,52s
+ FALHA   spec-011 RunPriceTableAdapterContractTests - Precificacao salva: adapter e contratos publicos (lote 3) | 10,59s | erro -2147220505: Uma ou mais assercoes contratuais da SPEC-011 (adapter) falharam.
+ OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,07s
+----------------------------------------------------------
+ OK: 8 | Falhas: 1 | Ausentes: 0 | Fora deste arquivo: 3
+ Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base; confira antes de dar a spec por testada.
+==========================================================
+
+RunAllTests terminou com erro (esperado quando há falha ou ausência): Exceção de HRESULT: 0x800A9C68
