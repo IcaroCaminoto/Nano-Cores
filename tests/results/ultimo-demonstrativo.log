@@ -1,7 +1,7 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 11:44:14
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 11:46:18
 Arquivo: dev_Demonstrativo de precificação.xlsm
-Commit: f3b5f73 Corrige a limpeza de M├│dulo1 no script de testes
+Commit: 2f6a6f2 Corrige o teste 16f da spec-011: checksum lido com Val
 ##########################################################
 
 INSTALAÇÃO
@@ -12,7 +12,7 @@ INSTALAÇÃO
   manual: src/vba/pricing/services/workbook_Open.vb (sem mudança)
 
 ##########################################################
-RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 11:44:18
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 11:46:22
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -439,9 +439,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19v item escolhido pelo usuario
  [PASS] 19w condicao vazia volta a 30 dias
  [PASS] 19x Cancelar: nenhum arquivo
- [PASS] 20a sincronizar a caixa < 0,2 s (0,016 s)
- [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,000 s)
- [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,023 s)
+ [PASS] 20a sincronizar a caixa < 0,2 s (0,000 s)
+ [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,016 s)
+ [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,016 s)
  [PASS] 21a nova revisao: identificada
  [PASS] 21b origem atualizada para o arquivo atual
  [PASS] 21c caixa recriada na abertura
@@ -599,7 +599,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 10k pasta inexistente dispara 1104
  [PASS] 10l texto vazio grava sem erro
  [PASS] 10m arquivo vazio = so o BOM (3 bytes)
- [PERF] leitura de 2000 linhas: 0,203 s
+ [PERF] leitura de 2000 linhas: 0,141 s
  [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
  [PASS] 11b matriz com N linhas
  [PASS] 11c matriz com 14 posicoes
@@ -693,20 +693,19 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 15m linha com # depois do cabecalho nao vira metadado
  [PASS] 15n LerCsv desse mesmo arquivo e recusado
  [PASS] 15o valor entre aspas com ; e aspas duplicadas
- [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,016 s
+ [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,020 s
  [PASS] 15p leitura parcial do arquivo grande
  [PASS] 16a 3 registros apesar das quebras dentro dos campos
  [PASS] 16b quebra LF dentro do campo preservada
  [PASS] 16c quebra CRLF dentro do campo preservada
  [PASS] 16d o registro seguinte continua intacto
  [PASS] 16e preco do registro com quebra
-![FAIL] 16f checksum 10.5 + 20.25 + 30 | Esperado ~[60,75] obtido: [6075]
- [PERF] serializar e gravar 2.000 linhas: 0,125 s | 199 KB
+ [PASS] 16f checksum 10.5 + 20.25 + 30
+ [PERF] serializar e gravar 2.000 linhas: 0,121 s | 199 KB
  [PASS] 17a gravar o .csv de 2.000 linhas leva menos de 1,0 s (Criterio 10)
 ==========================================================
-EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 223 | Falhas: 1
+EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Falhas: 0
 ==========================================================
-![ERRO] tst_PriceTable_CsvContractTests (-2147220505): Uma ou mais assercoes contratuais da SPEC-011 falharam.
 
 >>> RunPdfCoreContractTests
 --- AUDITORIA DE CONTRATOS (SPEC-008 / STEP 2: NUCLEO DE PDF) ---
@@ -799,16 +798,14 @@ SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
 
 ==========================================================
 RESUMO RunAllTests (DEMONSTRATIVO)
- OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,09s
- OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,50s
- OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,02s
- OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,10s
- OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,66s
- FALHA   spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 1,07s | erro -2147220505: Uma ou mais assercoes contratuais da SPEC-011 falharam.
- OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,09s
+ OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,06s
+ OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,39s
+ OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,00s
+ OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,09s
+ OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,65s
+ OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 0,83s
+ OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,07s
 ----------------------------------------------------------
- OK: 6 | Falhas: 1 | Ausentes: 0 | Fora deste arquivo: 3
+ OK: 7 | Falhas: 0 | Ausentes: 0 | Fora deste arquivo: 3
  Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base; confira antes de dar a spec por testada.
 ==========================================================
-
-RunAllTests terminou com erro (esperado quando há falha ou ausência): Exceção de HRESULT: 0x800A9C68
