@@ -1,7 +1,7 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 15:17:51
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 15:27:12
 Arquivo: dev_Demonstrativo de precificação.xlsm
-Commit: 288dce3 Implementa spec-011 lote 3 (Steps 5 e 6): adapter e contratos públicos
+Commit: b1210dc Corrige a compilação do tst_PriceTable_AdapterTests: retorno de CaminhoTemp
 ##########################################################
 
   fixture: gen_mock_custos.py ok
@@ -9,16 +9,14 @@ Commit: 288dce3 Implementa spec-011 lote 3 (Steps 5 e 6): adapter e contratos p�
   fixture: gen_mock_tabelas_precos.py ok
 
 INSTALAÇÃO
-  novo: mod_PriceTable_PersistAdapter (src/vba/reports/services/mod_PriceTable_PersistAdapter.bas)
-  novo: tst_PriceTable_AdapterTests (src/vba/reports/services/tst_PriceTable_AdapterTests.bas)
-  38 reinstalado(s), 2 novo(s).
+  40 reinstalado(s), 0 novo(s).
   manual: src/vba/pricing/services/sheet_AreaCartoes.vb (sem mudança)
   manual: src/vba/pricing/services/sheet_TabelaCustos.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_BeforePrint.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_Open.vb (sem mudança)
 
 ##########################################################
-RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 15:17:57
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 15:27:17
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -474,8 +472,8 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19v item escolhido pelo usuario
  [PASS] 19w condicao vazia volta a 30 dias
  [PASS] 19x Cancelar: nenhum arquivo
- [PASS] 20a sincronizar a caixa < 0,2 s (0,016 s)
- [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,020 s)
+ [PASS] 20a sincronizar a caixa < 0,2 s (0,000 s)
+ [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,012 s)
  [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,012 s)
  [PASS] 21a nova revisao: identificada
  [PASS] 21b origem atualizada para o arquivo atual
@@ -634,7 +632,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 10k pasta inexistente dispara 1104
  [PASS] 10l texto vazio grava sem erro
  [PASS] 10m arquivo vazio = so o BOM (3 bytes)
- [PERF] leitura de 2000 linhas: 0,156 s
+ [PERF] leitura de 2000 linhas: 0,191 s
  [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
  [PASS] 11b matriz com N linhas
  [PASS] 11c matriz com 14 posicoes
@@ -728,7 +726,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 15m linha com # depois do cabecalho nao vira metadado
  [PASS] 15n LerCsv desse mesmo arquivo e recusado
  [PASS] 15o valor entre aspas com ; e aspas duplicadas
- [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,016 s
+ [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,000 s
  [PASS] 15p leitura parcial do arquivo grande
  [PASS] 16a 3 registros apesar das quebras dentro dos campos
  [PASS] 16b quebra LF dentro do campo preservada
@@ -736,7 +734,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 16d o registro seguinte continua intacto
  [PASS] 16e preco do registro com quebra
  [PASS] 16f checksum 10.5 + 20.25 + 30
- [PERF] serializar e gravar 2.000 linhas: 0,086 s | 199 KB
+ [PERF] serializar e gravar 2.000 linhas: 0,156 s | 199 KB
  [PASS] 17a gravar o .csv de 2.000 linhas leva menos de 1,0 s (Criterio 10)
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Falhas: 0
@@ -870,9 +868,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Fa
  [PASS] 08g Catalogo_Existe na fixture
  [PASS] 08h só a linha nova entra; a existente não duplica
  [PASS] 08i a linha nova aparece na consulta
- [PERF] incluir 200 registros numa conexão: 0,484 s
+ [PERF] incluir 200 registros numa conexão: 0,566 s
  [PASS] 09a 200 registros incluídos
- [PERF] registrar uma precificação (base com 200 linhas, local): 0,012 s
+ [PERF] registrar uma precificação (base com 200 linhas, local): 0,031 s
  [PASS] 09b registrar no catálogo < 1,5 s (Critério 10, base local)
  [PERF] consultar 201 registros da pasta: 0,125 s
  [PASS] 09c consulta devolve os 201 registros
@@ -883,6 +881,42 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
 
 >>> RunPriceTableAdapterContractTests
 --- AUDITORIA DE CONTRATOS (SPEC-011 / lote 3: adapter e contratos públicos) ---
+ [INFO] ADODB.Stream: disponível | provedor ACE: disponível | criar abas: sim
+ [PASS] 01a Nothing (Empty)
+ [PASS] 01b Collection vazia (Empty)
+ [PASS] 01c itens inválidos são ignorados (Empty)
+ [PASS] 01d três itens válidos (o inválido some)
+ [PASS] 01e linhas de 1 a n
+ [PASS] 01f cinco colunas
+ [PASS] 01g mais recente primeiro
+ [PASS] 01h depois o das 16:00
+ [PASS] 01i mais antigo por último
+ [PASS] 01j coluna 1: caminho completo
+ [PASS] 01k coluna 3: número
+ [PASS] 01l coluna 4: data e hora (Date)
+ [PASS] 01m coluna 5: revisão
+ [PASS] 01n item sem revisão: texto vazio
+ [PASS] 01o -3 antes de -2
+ [PASS] 01p -2 antes do sem sufixo
+ [PASS] 01q sem sufixo: ordem de entrada no empate
+ [PASS] 01r empate total: ordem de entrada (estável)
+ [PASS] 01s pasta ausente (Empty)
+ [PASS] 01t pasta sem arquivos (Empty)
+ [PASS] 01u devolve um Array
+ [PASS] 01v cinco posições
+ [PASS] 01w nome (#nome_tabela): o mais recente do Exemplo01, mesmo com um mais novo do Exemplo02
+ [PASS] 01x número (#numero_tabela)
+ [PASS] 01y caminho completo
+ [PASS] 01z tipo de frete
+ [PASS] 01aa cotação do dólar
+ [PASS] 01ab cotação como Double
+ [PASS] 01ac sem diferenciar maiúsculas
+ [PASS] 01ad Exemplo02 (pasta com separador no fim)
+ [PASS] 01ae demonstrativo sem .csv (Empty)
+ [PASS] 01af nome vazio (Empty)
+ [PASS] 01ag pasta vazia (Empty)
+ [PASS] 01ah sem o mais novo, vale o anterior
+ [PASS] 01ai sem cotação: 0
 
 RunAllTests NÃO terminou: Exceção de HRESULT: 0x800A9C68
-Cursor do Editor VBA (provável ponto do erro de compilação): tst_PriceTable_AdapterTests, linha 1691: caminho = m_Pasta & m_Sep & nome
+Cursor do Editor VBA (provável ponto do erro de compilação): mod_PriceTable_PersistAdapter, linha 166: Err.Raise errNum, errSrc, errDesc
