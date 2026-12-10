@@ -1,6 +1,6 @@
-Attribute VB_Name = "tst_PriceTable_PersistenceContractTests"
+Attribute VB_Name = "tst_PriceTable_CsvContractTests"
 ' ==============================================================================
-' Módulo de Testes: tst_PriceTable_PersistenceContractTests          [spec-011]
+' Módulo de Testes: tst_PriceTable_CsvContractTests          [spec-011]
 ' Finalidade: Auditoria dos contratos da spec-011 (persistência da precificação
 '             em .csv e catálogo central), conforme a skill code-spec-validator.
 '   - RunPriceTableCsvContractTests (lote 1, Steps 1 e 2): formato .csv do
@@ -93,7 +93,7 @@ Private Sub Resumo(ByVal titulo As String)
     TstLog titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
     TstLog "=========================================================="
     If m_Falhou > 0 Then
-        Err.Raise vbObjectError + 999, "tst_PriceTable_PersistenceContractTests", _
+        TstFalhar vbObjectError + 999, "tst_PriceTable_CsvContractTests", _
                   "Uma ou mais assercoes contratuais da SPEC-011 falharam."
     End If
 End Sub
@@ -460,7 +460,7 @@ Falha:
     On Error Resume Next
     LimparPastaDeTeste
     On Error GoTo 0
-    Err.Raise numErro, "tst_PriceTable_PersistenceContractTests", "Erro inesperado no teste: " & descErro
+    TstFalhar numErro, "tst_PriceTable_CsvContractTests", "Erro inesperado no teste: " & descErro
 End Sub
 
 ' ------------------------------------------------------------------------------

@@ -50,7 +50,7 @@ Public Sub PrintTestSummary()
     TstLog " Aprovados: " & PassedTests & " | Falhas: " & FailedTests
     TstLog "=========================================================="
     If FailedTests > 0 Then
-        Err.Raise vbObjectError + 999, "tst_CostEngine_ContractTests", _
+        TstFalhar vbObjectError + 999, "tst_CostEngine_ContractTests", _
                   "Uma ou mais asserções contratuais falharam durante a auditoria da SPEC-003!"
     End If
 End Sub

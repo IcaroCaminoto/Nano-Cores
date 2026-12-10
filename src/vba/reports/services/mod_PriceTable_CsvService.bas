@@ -59,6 +59,7 @@ Private Const TOLERANCIA_CHECKSUM As Double = 0.01
 Private Const MAX_SUFIXO As Long = 9999
 
 ' Constantes do ADODB.Stream
+Private Const AD_TYPE_BINARY As Long = 1
 Private Const AD_TYPE_TEXT As Long = 2
 Private Const AD_SAVE_CREATE_NOT_EXIST As Long = 1
 Private Const AD_STATE_OPEN As Long = 1
@@ -329,10 +330,17 @@ Public Sub PriceTable_GravarTextoUtf8(ByVal caminho As String, ByVal texto As St
 
     On Error GoTo Falha
     Set stm = CreateObject("ADODB.Stream")
-    stm.Type = AD_TYPE_TEXT
-    stm.Charset = "utf-8"
-    stm.Open
-    stm.WriteText texto
+    If Len(texto) = 0 Then
+        ' WriteText recusa texto vazio: grava so o BOM, em modo binario.
+        stm.Type = AD_TYPE_BINARY
+        stm.Open
+        stm.Write BomUtf8()
+    Else
+        stm.Type = AD_TYPE_TEXT
+        stm.Charset = "utf-8"
+        stm.Open
+        stm.WriteText texto
+    End If
     stm.SaveToFile caminho, AD_SAVE_CREATE_NOT_EXIST
     FecharStream stm
     Exit Sub
@@ -344,6 +352,13 @@ Falha:
     On Error GoTo 0
     Err.Raise ERR_GRAVACAO, FONTE, MsgGravacao(caminho, descErro)
 End Sub
+
+' Os 3 bytes do BOM UTF-8 (EF BB BF), para gravar um arquivo de texto vazio.
+Private Function BomUtf8() As Variant
+    Dim b(0 To 2) As Byte
+    b(0) = &HEF: b(1) = &HBB: b(2) = &HBF
+    BomUtf8 = b
+End Function
 
 ' ==============================================================================
 ' STEP 2: LEITURA

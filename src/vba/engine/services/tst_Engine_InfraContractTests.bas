@@ -831,7 +831,7 @@ Private Sub Resumo(ByVal titulo As String)
     TstLog titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
     TstLog "=========================================================="
     If m_Falhou > 0 Then
-        Err.Raise vbObjectError + 999, "tst_Engine_InfraContractTests", _
+        TstFalhar vbObjectError + 999, "tst_Engine_InfraContractTests", _
                   m_Falhou & " asser" & ChrW(231) & ChrW(227) & "o(" & ChrW(245) & "es) falharam. Veja a Janela Imediata."
     End If
 End Sub

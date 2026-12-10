@@ -311,7 +311,7 @@ Formato do `.csv` da precificação, no módulo puro `mod_PriceTable_CsvService`
 
 1. Importe, por serem novos:
    - `src/vba/reports/services/mod_PriceTable_CsvService.bas`;
-   - `src/vba/reports/services/tst_PriceTable_PersistenceContractTests.bas`.
+   - `src/vba/reports/services/tst_PriceTable_CsvContractTests.bas`.
 2. Reimporte `src/vba/shared/tests/tst_RunAll.bas` (uma linha nova).
 3. Rode **Depurar > Compilar VBAProject**.
 4. Rode `RunAllTests` (ou só `RunPriceTableCsvContractTests`). O teste cria `%TEMP%\nc_spec011_<data e hora>` e apaga a pasta no fim, mesmo se houver erro. Não precisa de pasta `data\` nem de base sintética.
@@ -369,11 +369,18 @@ Formato do `.csv` da precificação, no módulo puro `mod_PriceTable_CsvService`
 
 Ao terminar, mande o resumo do `RunAllTests` (ou só do `RunPriceTableCsvContractTests`), as linhas `[FAIL]` e `[PERF]`, e o ponto em que a compilação parou, se parar.
 
+**Primeira execução no Windows (2026-12-10, pelo `run_vba_tests.ps1`) e correções:**
+
+- O módulo de teste se chamava `tst_PriceTable_PersistenceContractTests` (39 caracteres). O VBA aceita no máximo 31, e o Excel o importou como `Módulo1`. Ele passou a se chamar **`tst_PriceTable_CsvContractTests`**; a spec cita o nome antigo. O script agora recusa nomes com mais de 31 caracteres e remove o `Módulo1` que sobrou da importação.
+- **10l** falhou: `ADODB.Stream.WriteText` não aceita texto vazio, e `PriceTable_GravarTextoUtf8` disparava 1104. Com texto vazio, a rotina passa a gravar só o BOM, em modo binário (o 10m confere os 3 bytes).
+- A falha do 10l interrompeu o `RunAllTests` inteiro, porque um erro levantado numa macro chamada por `Application.Run` não volta para quem chamou. Os módulos de teste passaram a sinalizar falha com `TstFalhar` (ver o checklist).
+
 ---
 
 ## Checklist para quem implementa uma spec nova
 
-- [ ] Módulo `tst_<Assunto>_ContractTests.bas` com um `Public Sub Run...` sem argumentos obrigatórios, que levanta erro quando alguma asserção falha (padrão da skill `code-spec-validator`).
+- [ ] Módulo `tst_<Assunto>_ContractTests.bas` com um `Public Sub Run...` sem argumentos obrigatórios, que sinaliza falha com `TstFalhar numero, fonte, descricao` (do `tst_RunAll`) quando alguma asserção falha ou quando o tratador de erro da entrada pega um erro inesperado. Não use `Err.Raise` direto nesses pontos: dentro do `RunAllTests`, o erro não atravessa o `Application.Run` e interrompe a execução inteira. Rodado sozinho, `TstFalhar` levanta o erro normalmente.
+- [ ] Nome de módulo, classe ou UserForm com **no máximo 31 caracteres** (limite do VBA).
 - [ ] Testes de integração usando uma base sintética gerada por `tests/fixtures/gen_*.py`.
 - [ ] **Uma linha nova em `RegistroDeTestes`** (`src/vba/shared/tests/tst_RunAll.bas`), no formato `"HOST|Macro|spec-NNN|Descrição"`, e uma linha na tabela do passo 5 deste guia.
 - [ ] Linha `Instalação:` no cabeçalho de todo `.vb`.

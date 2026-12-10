@@ -91,7 +91,7 @@ Private Sub Resumo(ByVal titulo As String)
     TstLog titulo & ": " & m_Total & " asser" & ChrW(231) & ChrW(245) & "es | Aprovadas: " & m_Passou & " | Falhas: " & m_Falhou
     TstLog "=========================================================="
     If m_Falhou > 0 Then
-        Err.Raise vbObjectError + 999, "tst_PriceTable_UiContractTests", _
+        TstFalhar vbObjectError + 999, "tst_PriceTable_UiContractTests", _
                   "Uma ou mais assercoes contratuais da SPEC-010 falharam."
     End If
 End Sub
@@ -648,7 +648,7 @@ Falha:
     errNum = Err.Number: errDesc = Err.Description: errSrc = Err.Source
     Call RestaurarIdentificacao
     TstLog "![ERRO] " & errNum & ": " & errDesc
-    Err.Raise errNum, errSrc, errDesc
+    TstFalhar errNum, errSrc, errDesc
 End Sub
 
 ' ------------------------------------------------------------------------------

@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Passos, na ordem:
-      1. git pull --ff-only na branch de testes (pule com -SemGit);
+      1. git pull --rebase na branch de testes (pule com -SemGit);
       2. abre a cópia de teste no Excel, com os eventos desligados (o
          Workbook_Open não roda);
       3. reinstala os .bas/.cls de src/vba que já existem no arquivo, importa os
@@ -125,8 +125,10 @@ Anotar "Arquivo: $(Split-Path -Leaf $Arquivo)"
 if (-not $SemGit) {
     $atual = (GitOuParar rev-parse --abbrev-ref HEAD | Select-Object -First 1).Trim()
     if ($atual -ne $Branch) { Parar "O repositório está na branch '$atual'. Rode 'git checkout $Branch' antes (ou use -SemGit)." }
-    Write-Host "git pull --ff-only ($Branch)..."
-    $null = GitOuParar pull --ff-only --quiet
+    # --rebase: um log de execução anterior que não chegou a ser enviado é
+    # reaplicado por cima do que veio do remoto (só ele mexe em tests/results).
+    Write-Host "git pull --rebase ($Branch)..."
+    $null = GitOuParar pull --rebase --quiet
 }
 $commit = (GitOuParar log -1 --format='%h %s' | Select-Object -First 1).Trim()
 Anotar "Commit: $commit"
@@ -153,6 +155,7 @@ foreach ($f in Get-ChildItem -LiteralPath (Join-Path $Raiz 'src\vba') -Recurse -
     $nome = NomeDoComponente $f
     if (-not $nome) { Anotar "[AVISO] sem nome de componente no cabeçalho: $rel"; continue }
     if ($fontes.ContainsKey($nome)) { Parar "Dois arquivos com o mesmo componente '$nome': $rel e $($fontes[$nome].FullName)" }
+    if ($nome.Length -gt 31) { Parar "O nome '$nome' tem $($nome.Length) caracteres; o VBA aceita no máximo 31 ($rel)." }
     $fontes[$nome] = $f
 }
 
@@ -233,6 +236,26 @@ try {
             if ($existe) { $nReinst++ } else { $nNovos++; Anotar "  novo: $nome ($rel)" }
         }
         Anotar "  $nReinst reinstalado(s), $nNovos novo(s)."
+
+        # Módulos com nome padrão (Módulo1, Module1...) que são cópias de um
+        # arquivo de src: sobram quando a importação não conseguiu dar o nome
+        # (por exemplo, nome com mais de 31 caracteres). Duplicam as rotinas
+        # públicas e impedem a compilação, então são removidos.
+        foreach ($c in @($proj.VBComponents)) {
+            if ($c.Type -ne 1 -or $c.Name -notmatch '^(M.dulo|Module)\d+$') { continue }
+            $cm = $c.CodeModule
+            $n = [Math]::Min(5, $cm.CountOfLines)
+            if ($n -lt 1) { continue }
+            $topo = $cm.Lines(1, $n)
+            if ($topo -match "(?m)^'\s*M.dulo[^:\r\n]*:\s*(\w+)") {
+                $origem = $Matches[1]
+                if ($fontes.ContainsKey($origem) -or $origem.Length -gt 31) {
+                    $nomeVelho = $c.Name
+                    $proj.VBComponents.Remove($c)
+                    Anotar "[AVISO] removido '$nomeVelho', cópia antiga de '$origem'."
+                }
+            }
+        }
 
         # cópias velhas como mod_X1, que o Editor VBA cria em importações manuais
         foreach ($c in $proj.VBComponents) {
@@ -338,6 +361,7 @@ if (-not $SemGit -and -not $SemEnviar) {
         if (-not $resumo) { $resumo = 'sem resumo' }
         $null = GitOuParar commit --quiet -m "Resultado dos testes ($Hospedeiro): $resumo" -- $relLog
         Write-Host "git push ($Branch)..."
+        $null = GitOuParar pull --rebase --quiet    # caso o remoto tenha andado durante os testes
         $null = GitOuParar push --quiet
         Write-Host 'Log enviado.' -ForegroundColor Green
     } else {

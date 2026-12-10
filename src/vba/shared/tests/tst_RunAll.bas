@@ -20,6 +20,12 @@ Attribute VB_Name = "tst_RunAll"
 '   Imediata e, durante um RunAllTests com caminhoLog, tambem no arquivo
 '   (acrescenta linhas, em ANSI). Por isso este modulo tem de estar
 '   importado em todo arquivo que tenha modulos tst_*.
+' Falhas: um erro levantado dentro de uma macro chamada por Application.Run
+'   nao volta para quem chamou; o VBA para ali mesmo e interrompe o
+'   RunAllTests. Por isso os modulos de teste sinalizam falha com TstFalhar:
+'   sozinhos, ele levanta o erro como antes; dentro do RunAllTests, ele so
+'   registra o erro, e o teste conta como FALHA no resumo. Linhas "[FAIL]"
+'   impressas por TstLog tambem fazem o teste contar como FALHA.
 ' Pre-requisito: Ferramentas > Opcoes > Geral > "Interromper em erros nao
 '   tratados". Com "Interromper em todos os erros" o depurador para dentro
 '   do teste em vez de devolver o erro para este modulo.
@@ -41,6 +47,10 @@ Private Const ST_AUSENTE As String = "AUSENTE"
 Private Const ERR_MACRO_INEXISTENTE As Long = 1004
 
 Private mCaminhoLog As String
+Private mSobRunAll As Boolean
+Private mErroNum As Long
+Private mErroDesc As String
+Private mLinhasFail As Long
 
 ' ------------------------------------------------------------------------------
 ' Registro: uma linha por ponto de entrada de teste (Public Sub sem argumentos
@@ -148,12 +158,23 @@ Private Function ExecutarTeste(ByVal macroNome As String, ByRef detalhe As Strin
     TstLog ">>> " & macroNome
     t0 = Timer
 
+    mErroNum = 0: mErroDesc = vbNullString: mLinhasFail = 0
+    mSobRunAll = True
     On Error Resume Next
     Application.Run "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & macroNome
     numErro = Err.Number
     descErro = Err.Description
     Err.Clear
     On Error GoTo 0
+    mSobRunAll = False
+    If numErro = 0 And mErroNum <> 0 Then
+        numErro = mErroNum
+        descErro = mErroDesc
+    End If
+    If numErro = 0 And mLinhasFail > 0 Then
+        numErro = vbObjectError + 999
+        descErro = mLinhasFail & " linha(s) [FAIL]"
+    End If
 
     dur = Timer - t0
     If dur < 0 Then dur = dur + 86400#             ' virada da meia-noite
@@ -209,6 +230,9 @@ End Function
 Public Sub TstLog(Optional ByVal texto As String = vbNullString)
     Dim arq As Integer
     Debug.Print texto
+    If mSobRunAll Then
+        If InStr(1, texto, "[FAIL]", vbBinaryCompare) > 0 Then mLinhasFail = mLinhasFail + 1
+    End If
     If Len(mCaminhoLog) = 0 Then Exit Sub
     On Error Resume Next
     arq = FreeFile
@@ -216,4 +240,18 @@ Public Sub TstLog(Optional ByVal texto As String = vbNullString)
     Print #arq, texto
     Close #arq
     On Error GoTo 0
+End Sub
+
+' ------------------------------------------------------------------------------
+' Sinaliza a falha de um teste (mesmos argumentos de Err.Raise). Fora do
+' RunAllTests, levanta o erro. Dentro dele, registra o primeiro erro e volta,
+' para o erro nao atravessar o Application.Run e interromper a execucao.
+' ------------------------------------------------------------------------------
+Public Sub TstFalhar(ByVal numero As Long, ByVal fonte As String, ByVal descricao As String)
+    If Not mSobRunAll Then Err.Raise numero, fonte, descricao
+    TstLog "![ERRO] " & fonte & " (" & numero & "): " & descricao
+    If mErroNum = 0 Then
+        mErroNum = numero
+        mErroDesc = descricao
+    End If
 End Sub
