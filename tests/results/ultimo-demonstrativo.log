@@ -1,7 +1,7 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 16:11:51
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 17:11:58
 Arquivo: dev_Demonstrativo de precificação.xlsm
-Commit: b6e1d79 Mede a recuperação duas vezes no teste 08n da spec-011
+Commit: 4e5dd88 Registra a 4ª execução do lote 3 da spec-011 no Guia de Testes
 ##########################################################
 
   fixture: gen_mock_custos.py ok
@@ -16,7 +16,7 @@ INSTALAÇÃO
   manual: src/vba/pricing/services/workbook_Open.vb (sem mudança)
 
 ##########################################################
-RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 16:11:55
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 17:12:04
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -472,9 +472,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19v item escolhido pelo usuario
  [PASS] 19w condicao vazia volta a 30 dias
  [PASS] 19x Cancelar: nenhum arquivo
- [PASS] 20a sincronizar a caixa < 0,2 s (0,000 s)
- [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,016 s)
- [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,016 s)
+ [PASS] 20a sincronizar a caixa < 0,2 s (0.000 s)
+ [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0.016 s)
+ [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0.016 s)
  [PASS] 21a nova revisao: identificada
  [PASS] 21b origem atualizada para o arquivo atual
  [PASS] 21c caixa recriada na abertura
@@ -508,7 +508,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
 
 >>> RunPriceTableCsvContractTests
 --- AUDITORIA DE CONTRATOS (SPEC-011 / lote 1: formato .csv) ---
- [INFO] separador decimal do sistema: [,] | ADODB.Stream: disponivel
+ [INFO] separador decimal do sistema: [.] | ADODB.Stream: disponivel
  [PASS] 01a padrao NOME_NUMERO_DATA_HORA.csv
  [PASS] 01b / : e _ viram -
  [PASS] 01c \ * ? aspas < > | tambem viram -
@@ -632,7 +632,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 10k pasta inexistente dispara 1104
  [PASS] 10l texto vazio grava sem erro
  [PASS] 10m arquivo vazio = so o BOM (3 bytes)
- [PERF] leitura de 2000 linhas: 0,125 s
+ [PERF] leitura de 2000 linhas: 0.316 s
  [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
  [PASS] 11b matriz com N linhas
  [PASS] 11c matriz com 14 posicoes
@@ -726,7 +726,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 15m linha com # depois do cabecalho nao vira metadado
  [PASS] 15n LerCsv desse mesmo arquivo e recusado
  [PASS] 15o valor entre aspas com ; e aspas duplicadas
- [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,016 s
+ [PERF] LerMetadados de um arquivo de 2.000 linhas: 0.016 s
  [PASS] 15p leitura parcial do arquivo grande
  [PASS] 16a 3 registros apesar das quebras dentro dos campos
  [PASS] 16b quebra LF dentro do campo preservada
@@ -734,7 +734,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 16d o registro seguinte continua intacto
  [PASS] 16e preco do registro com quebra
  [PASS] 16f checksum 10.5 + 20.25 + 30
- [PERF] serializar e gravar 2.000 linhas: 0,078 s | 199 KB
+ [PERF] serializar e gravar 2.000 linhas: 0.133 s | 199 KB
  [PASS] 17a gravar o .csv de 2.000 linhas leva menos de 1,0 s (Criterio 10)
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Falhas: 0
@@ -868,11 +868,11 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Fa
  [PASS] 08g Catalogo_Existe na fixture
  [PASS] 08h só a linha nova entra; a existente não duplica
  [PASS] 08i a linha nova aparece na consulta
- [PERF] incluir 200 registros numa conexão: 0,473 s
+ [PERF] incluir 200 registros numa conexão: 0.566 s
  [PASS] 09a 200 registros incluídos
- [PERF] registrar uma precificação (base com 200 linhas, local): 0,031 s
+ [PERF] registrar uma precificação (base com 200 linhas, local): 0.031 s
  [PASS] 09b registrar no catálogo < 1,5 s (Critério 10, base local)
- [PERF] consultar 201 registros da pasta: 0,125 s
+ [PERF] consultar 201 registros da pasta: 0.113 s
  [PASS] 09c consulta devolve os 201 registros
  [PASS] 09d consulta de 200 registros < 1,0 s (parte do catálogo na listagem do Critério 10)
 ==========================================================
@@ -1022,8 +1022,8 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 03bt catálogo: demonstrativo
  [PASS] 03bv quatro salvamentos, quatro caminhos distintos
  [PASS] 03bw os quatro arquivos existem (nenhum foi sobrescrito)
- [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-10_161200-2.csv
- [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-10_161200-3.csv
+ [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-10_171209-2.csv
+ [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-10_171209-3.csv
  [PASS] 03bx os quatro estão no catálogo, sem duplicar
  [PASS] 03by nome com / : e _ gera arquivo válido
  [PASS] 03bz o nome sanitizado ainda segue o padrão
@@ -1071,7 +1071,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 05aa LEGADO_PIS_COFINS: layout da versão 1
  [PASS] 05ab o regime é gravado como veio
  [PASS] 05ac regime 2027 sem as colunas do schema de 2027: 1102
- [PERF] salvar com o catálogo indisponível (3 tentativas): 1,70 s
+ [PERF] salvar com o catálogo indisponível (3 tentativas): 1.10 s
  [PASS] 06a o .csv foi gravado mesmo sem o catálogo
  [PASS] 06b o caminho foi devolvido normalmente, sem erro
  [PASS] 06c três tentativas antes de desistir (RF-07)
@@ -1140,9 +1140,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 08i Exemplo02 recupera o dele
  [PASS] 08j demonstrativo sem .csv: Empty (Empty)
  [PASS] 08k a recuperação não grava nada
- [PERF] recuperar a identificação com 200 arquivos (100 mais novos de outro demonstrativo), 1ª leitura dos arquivos recém-gravados: 0,391 s
+ [PERF] recuperar a identificação com 200 arquivos (100 mais novos de outro demonstrativo), 1ª leitura dos arquivos recém-gravados: 0.266 s
  [PASS] 08m com 200 arquivos acha o do Exemplo01
- [PERF] recuperar a identificação com 200 arquivos, 2ª chamada (arquivos já lidos): 0,184 s
+ [PERF] recuperar a identificação com 200 arquivos, 2ª chamada (arquivos já lidos): 0.117 s
  [PASS] 08o a 2ª chamada devolve o mesmo
  [PASS] 08n menos de 0,5 s com 200 arquivos já lidos uma vez (Critério 12)
  [PASS] 09a base ausente: 0 registros, sem erro
@@ -1164,15 +1164,15 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 09q nada a incluir
  [WARN] 10 CfPcfic real: o salvamento falhou (-2147220403): Não há produtos precificados para salvar.
  [WARN] 10 isso depende do conteúdo deste arquivo (tabela vazia ou colunas diferentes); confira se é esperado.
- [PERF] salvar 2.000 linhas (.csv e catálogo): 0,164 s
+ [PERF] salvar 2.000 linhas (.csv e catálogo): 0.168 s
  [PASS] 11a salvar 2.000 linhas em menos de 2,5 s (1,0 s do .csv mais 1,5 s do catálogo; Critério 10)
  [PASS] 11b o .csv tem as 2.000 linhas
- [PERF] primeira listagem (registra 200 pendentes): 1,527 s
+ [PERF] primeira listagem (registra 200 pendentes): 1.363 s
  [PASS] 11c os 200 foram registrados na primeira listagem
- [PERF] listar 200 precificações (catálogo): 0,273 s
+ [PERF] listar 200 precificações (catálogo): 0.281 s
  [PASS] 11d 200 linhas na matriz
  [PASS] 11e listar 200 precificações em menos de 1,0 s (Critério 10)
- [PERF] listar 200 precificações (só pela varredura da pasta): 0,230 s
+ [PERF] listar 200 precificações (só pela varredura da pasta): 0.289 s
  [PASS] 11f varredura: 200 linhas
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 3): 281 asserções | Aprovadas: 281 | Falhas: 0
@@ -1214,7 +1214,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 3): 281 asserções | Aprovadas: 281 | Fa
  [PASS] Palavra longa na frase: 6 linhas
  [PASS] Palavra longa na frase: o resto continua com a seguinte
  [PASS] Largura minuscula: 1 caractere por linha
- [PASS] R$ 12.345,67 na coluna de preco: fonte reduzida entre 6 e 8 pt (6,9)
+ [PASS] R$ 12.345,67 na coluna de preco: fonte reduzida entre 6 e 8 pt (6.9)
  [PASS] R$ 12.345,67 reduzido cabe na coluna
  [PASS] R$ 12.345,67: maior tamanho em passos de 0,1 pt
  [PASS] R$ 12.345,67: 6,9 pt
@@ -1269,15 +1269,15 @@ SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
 
 ==========================================================
 RESUMO RunAllTests (DEMONSTRATIVO)
- OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,07s
- OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,51s
- OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,14s
- OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,08s
- OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,67s
- OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 0,86s
- OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 1,50s
- OK      spec-011 RunPriceTableAdapterContractTests - Precificacao salva: adapter e contratos publicos (lote 3) | 9,22s
- OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,07s
+ OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0.09s
+ OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0.57s
+ OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0.15s
+ OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0.10s
+ OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0.72s
+ OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 1.25s
+ OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 1.62s
+ OK      spec-011 RunPriceTableAdapterContractTests - Precificacao salva: adapter e contratos publicos (lote 3) | 8.24s
+ OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0.08s
 ----------------------------------------------------------
  OK: 9 | Falhas: 0 | Ausentes: 0 | Fora deste arquivo: 3
  Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base; confira antes de dar a spec por testada.
