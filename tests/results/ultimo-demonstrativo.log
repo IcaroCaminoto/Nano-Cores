@@ -1,0 +1,606 @@
+##########################################################
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 11:20:14
+Arquivo: dev_Demonstrativo de precificação.xlsm
+Commit: 526bb90 Adiciona script de testes no Windows com log enviado pelo git
+##########################################################
+
+INSTALAÇÃO
+  novo: mod_PriceTable_CsvService (src/vba/reports/services/mod_PriceTable_CsvService.bas)
+[AVISO] importado como 'Módulo1' em vez de 'tst_PriceTable_PersistenceContractTests': src/vba/reports/services/tst_PriceTable_PersistenceContractTests.bas
+  novo: tst_PriceTable_PersistenceContractTests (src/vba/reports/services/tst_PriceTable_PersistenceContractTests.bas)
+  34 reinstalado(s), 2 novo(s).
+  manual: src/vba/pricing/services/sheet_AreaCartoes.vb (confira se está instalado)
+  manual: src/vba/pricing/services/sheet_TabelaCustos.vb (confira se está instalado)
+  manual: src/vba/pricing/services/workbook_BeforePrint.vb (confira se está instalado)
+  manual: src/vba/pricing/services/workbook_Open.vb (confira se está instalado)
+
+##########################################################
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 11:20:23
+##########################################################
+
+>>> Test_AppExecution_SafeZone
+
+>>> RunCostPackageContractTests
+--- AUDITORIA DE CONTRATOS (SPEC-009) ---
+ [PASS] 01a aba simples perde o $
+ [PASS] 01b aspas simples removidas
+ [PASS] 01c aspa duplicada vira simples
+ [PASS] 01d intervalo nomeado (sem $ final) descartado
+ [PASS] 01e tabela/ListObject descartada
+ [PASS] 01f nome de sistema descartado
+ [PASS] 01g vazio
+ [PASS] 01h so o cifrao
+ [PASS] 02a Custo_MM_* valido
+ [PASS] 02b Custo_EX_* valido
+ [PASS] 02c prefixo sem diferenciar caixa
+ [PASS] 02d prefixo desconhecido rejeitado
+ [PASS] 02e prefixo no meio rejeitado
+ [PASS] 02f so o prefixo rejeitado
+ [PASS] 02g aba comum rejeitada
+ [PASS] 02h vazio rejeitado
+ [PASS] 02i so os 3 pacotes validos permanecem
+ [PASS] 02j ordem: MM mais recente primeiro
+ [PASS] 02k ordem: MM mais antigo depois
+ [PASS] 02l EX depois dos MM
+ [PASS] 02m lista vazia -> vazia
+ [PASS] 02n Nothing -> vazia
+ [PASS] 02o existencia sem diferenciar caixa
+ [PASS] 02p aba ausente
+ [PASS] 03a MM -> Custo_Medio_Familia
+ [PASS] 03b MM_ULT -> Custo_Medio_Familia
+ [PASS] 03c EX -> Custo_Final_Engenharia
+ [PASS] 03d layout desconhecido -> vbObjectError+902
+ [PASS] 03e nome vazio -> vbObjectError+902
+ [PASS] 04a SQL do pacote MM
+ [PASS] 04b SQL do pacote EX
+ [PASS] 04c SQL de aba invalida -> 902
+ [PASS] 05a custo valido
+ [PASS] 05b custo valido sem alerta
+ [PASS] 05c texto com ponto
+ [PASS] 05d texto com virgula
+ [PASS] 05e zero e valido
+ [PASS] 05f zero sem alerta
+ [PASS] 05g Null -> 0
+ [PASS] 05h Null gera alerta
+ [PASS] 05i vazio -> 0
+ [PASS] 05j vazio gera alerta
+ [PASS] 05k texto -> 0
+ [PASS] 05l texto gera alerta
+ [PASS] 05m negativo -> 0
+ [PASS] 05n negativo gera alerta
+ [PASS] 05o negativo em texto -> 0
+ [PASS] 05p negativo em texto gera alerta
+ [PASS] 06a zero numerico
+ [PASS] 06b inteiro em texto
+ [PASS] 06c decimal com ponto
+ [PASS] 06d decimal com virgula e espacos
+ [PASS] 06e sinal negativo
+ [PASS] 06f texto vazio
+ [PASS] 06g so espacos
+ [PASS] 06h letras
+ [PASS] 06i dois pontos
+ [PASS] 06j moeda em texto
+ [PASS] 06k so o sinal
+ [PASS] 06l Null
+ [PASS] 06m Empty
+ [PASS] 07a layout invalido sobe 902 antes de abrir a base
+ [PASS] 07b base ausente sobe ERR_ADO_ARQUIVO_AUSENTE (7101)
+ [PASS] 07c sem SKUs: resultado vazio sem abrir a base
+ [PASS] 07d Nothing: resultado vazio sem abrir a base
+ [PASS] 07e sem custos: todos ausentes
+ [PASS] 08a produto com custo no pacote
+ [PASS] 08b valor do custo
+ [PASS] 08c produto sem custo no pacote
+ [PASS] 08d um produto sem custo
+ [PASS] 08e e o 90002
+ [PASS] 08f chaves para a consulta
+ [PASS] 08g a coluna Custo faz parte do lote
+ [PASS] 08h a coluna Operacao continua no lote
+ [PASS] 08i matriz: custo do produto A
+ [PASS] 08j matriz: produto sem custo fica vazio
+ [PASS] 08k matriz: Operacao padrao do lote
+ [PASS] 08l Nothing remove o custo
+ [PASS] 09a grava e le o pacote
+ [PASS] 09b o nome fica oculto
+ [PASS] 09c regravar substitui o valor
+ [PASS] 09d nome invalido e recusado (902)
+ [PASS] 09e recusa nao altera o estado
+ [PASS] 09f estado original restaurado
+ [PASS] 09g ScreenUpdating preservado
+ [PASS] 09h EnableEvents preservado
+ [PASS] 09i Calculation preservado
+ [PASS] 10a quadrante vazio: formato literal
+ [PASS] 10b outro conteudo e preservado (nova linha)
+ [PASS] 10c so a linha Custos: e trocada
+ [PASS] 10d troca sem duplicar a linha
+ [PASS] 10e '&' escapado como '&&'
+ [PASS] 10f nome aparado
+ [PASS] 11a formato literal no quadrante direito
+ [PASS] 11b quadrante central (&F) intacto
+ [PASS] 11c quadrante esquerdo intacto
+ [PASS] 11d troca de pacote atualiza o cabecalho
+ [PASS] 11e pacote vazio nao altera o cabecalho
+ [PASS] 11f conteudo anterior do quadrante preservado
+==========================================================
+EXECUÇÃO CONCLUÍDA (SPEC-009 / contratos): 99 asserções | Aprovadas: 99 | Falhas: 0
+==========================================================
+
+>>> RunCostPackageIntegrationTests
+--- INTEGRACAO ADO (SPEC-009) com base sintetica ---
+ [SKIP] mock_Cerulean_DB_Custos.xlsx nao encontrado. Passe o caminho como argumento.
+
+>>> RunPriceTablePureContractTests
+--- AUDITORIA DE CONTRATOS PUROS (SPEC-010) ---
+ [PASS] 01a 1000 pertence a uma faixa
+ [PASS] 01b 1000 -> PR
+ [PASS] 01c 1000 -> Parana (com acento)
+ [PASS] 01d 1999 -> PR (limite superior)
+ [PASS] 01e 2000 -> SC
+ [PASS] 01f 2000 -> Santa Catarina
+ [PASS] 01g 28999 -> EX
+ [PASS] 01h 28999 -> Exportacoes
+ [PASS] 01i 28000 -> UF_EXPORTACAO
+ [PASS] 01j espacos nas pontas ignorados
+ [PASS] 01k 999 fora das faixas
+ [PASS] 01l 999 limpa outUf e outEstado
+ [PASS] 01m 29000 fora das faixas, saidas vazias
+ [PASS] 01n texto nao numerico -> vazio
+ [PASS] 01o texto vazio -> False
+ [PASS] 01p digitos com letra -> False
+ [PASS] 01q sinal negativo -> False
+ [PASS] 01r decimal -> False
+ [PASS] 01s texto longo sem estouro -> False
+ [PASS] 01t 28 faixas contiguas, UFs unicas e EstadoDaUf coerente
+ [PASS] 01u 28 UFs distintas
+ [PASS] 02a PR -> Parana
+ [PASS] 02b sem diferenciar maiusculas
+ [PASS] 02c SP -> Sao Paulo
+ [PASS] 02d EX -> Exportacoes
+ [PASS] 02e UF desconhecida -> vazio
+ [PASS] 02f UF vazia -> vazio
+ [PASS] 02g 28001 e exportacao
+ [PASS] 02h 28000 e exportacao
+ [PASS] 02i 28999 e exportacao
+ [PASS] 02j 1002 nao e exportacao
+ [PASS] 02k 27999 (PI) nao e exportacao
+ [PASS] 02l 29000 nao e exportacao
+ [PASS] 02m vazio nao e exportacao
+ [PASS] 02n texto nao e exportacao
+ [PASS] 02o ListarRegioes tem 28 faixas
+ [PASS] 02p primeira faixa comeca em 1000
+ [PASS] 02q primeira faixa termina em 1999
+ [PASS] 02r primeira faixa e PR
+ [PASS] 02s ultima faixa e EX
+ [PASS] 02t ultima faixa termina em 28999
+ [PASS] 03a Parana
+ [PASS] 03b Sao Paulo
+ [PASS] 03c Exportacoes
+ [PASS] 03d maiusculas acentuadas mantem a caixa
+ [PASS] 03e minusculas acentuadas
+ [PASS] 03f texto sem acento inalterado
+ [PASS] 03g vazio
+ [PASS] 03h PARANA e Parana coincidem com vbTextCompare
+ [PASS] 04a identificacao completa valida (CIF)
+ [PASS] 04b exportacao valida (FOB)
+ [PASS] 04c espacos nas pontas do nome aceitos
+ [PASS] 04d nome com 60 caracteres valido
+ [PASS] 04e nome vazio invalido
+ [PASS] 04f nome so com espacos invalido
+ [PASS] 04g nome com 61 caracteres invalido
+ [PASS] 04h nome com vbLf invalido
+ [PASS] 04i nome com vbCr invalido
+ [PASS] 04j quebra no fim do nome invalida
+ [PASS] 04k numero 999 invalido
+ [PASS] 04l numero 29000 invalido
+ [PASS] 04m numero vazio invalido
+ [PASS] 04n numero com letras invalido
+ [PASS] 04o numero com 6 caracteres invalido
+ [PASS] 04p frete vazio invalido
+ [PASS] 04q frete minusculo invalido
+ [PASS] 04r frete com espaco invalido
+ [PASS] 04s frete desconhecido invalido
+ [PASS] 04t dois tipos de frete
+ [PASS] 04u primeiro item CIF
+ [PASS] 04v segundo item FOB
+ [PASS] 04w NOME_MAX = 60
+ [PASS] 04x NUMERO_MAX = 5
+ [PASS] 05a numero do arquivo
+ [PASS] 05b UF do arquivo
+ [PASS] 05c nome do arquivo
+ [PASS] 05d revisao do arquivo
+ [PASS] 05e estado da pasta
+ [PASS] 05f numero da pasta da tabela
+ [PASS] 05g caminho da pasta da tabela
+ [PASS] 05h numero vem da pasta
+ [PASS] 05i nome vem da descricao da pasta
+ [PASS] 05j UF vazia
+ [PASS] 05k revisao vazia
+ [PASS] 05l estado da pasta
+ [PASS] 05m nome com separador interno
+ [PASS] 05n numero
+ [PASS] 05o revisao REV4
+ [PASS] 05p fora do padrao: tudo vazio, sem erro
+ [PASS] 05q arquivo nunca salvo: chaves vazias
+ [PASS] 05r caminho vazio: revisao vazia
+ [PASS] 05s copia: numero 1004
+ [PASS] 05t copia: nome do arquivo
+ [PASS] 05u D3: sugestao de numero usa a pasta
+ [PASS] 05v D3: numero do arquivo preservado
+ [PASS] 05w D3: nome continua do arquivo
+ [PASS] 05x D3: UF continua do arquivo
+ [PASS] 05y sem pasta de tabela: numero do arquivo
+ [PASS] 05z UF normalizada em maiusculas
+ [PASS] 05aa revisao normalizada em maiusculas
+ [PASS] 05ab sem pasta de tabela: estado vazio
+ [PASS] 05ac separador / por parametro
+ [PASS] 05ad estado com separador /
+ [PASS] 05ae 3 blocos: nome da pasta
+ [PASS] 05af 3 blocos: sem revisao
+ [PASS] 06a tudo coerente: nenhum aviso
+ [PASS] 06b destino sem acento e em maiusculas coincide
+ [PASS] 06c destino informado como sigla coincide
+ [PASS] 06d 2005 na pasta Parana: aviso de estado divergente
+ [PASS] 06e 2005: aviso de UF do arquivo
+ [PASS] 06f 2005: aviso de numero diferente do arquivo/pasta
+ [PASS] 06g 2005: exatamente 3 avisos (numero de arquivo e pasta iguais)
+ [PASS] 06h ordem do RF-16: estado da pasta primeiro
+ [PASS] 06i 999: numero fora das faixas
+ [PASS] 06j fora das faixas e o primeiro aviso
+ [PASS] 06k destino divergente: um aviso
+ [PASS] 06l texto do aviso de destino
+ [PASS] 06m exportacao: sem aviso de destino, pasta Exportacoes coincide
+ [PASS] 06n D3: um aviso
+ [PASS] 06o D3: aviso cita o numero do arquivo
+ [PASS] 06p numero diferente do arquivo e da pasta: dois avisos
+ [PASS] 06q derivacao Nothing: sem erro e sem aviso
+ [PASS] 06r numero vazio: sem aviso
+ [PASS] 07a texto completo
+ [PASS] 07b sem UF e sem revisao: separadores omitidos
+ [PASS] 07c sem frete (Criterio 13)
+ [PASS] 07d herdada: terceira linha de confirmacao
+ [PASS] 07e exportacao: cotacao antes da revisao (Criterio 17)
+ [PASS] 07f cotacao zero omitida
+ [PASS] 07g so o nome: uma linha
+ [PASS] 08a 5,15 valida
+ [PASS] 08b 5,15 -> 5.15
+ [PASS] 08c 5.15 valida
+ [PASS] 08d 5.15 -> 5.15
+ [PASS] 08e 4 casas validas
+ [PASS] 08f 5,1234 -> 5.1234
+ [PASS] 08g inteiro com espacos valido
+ [PASS] 08h 5 -> 5
+ [PASS] 08i menor que 1 valida
+ [PASS] 08j 0 recusado
+ [PASS] 08k recusado zera outValor
+ [PASS] 08l -1 recusado
+ [PASS] 08m abc recusado
+ [PASS] 08n 5 casas decimais recusado
+ [PASS] 08o vazio recusado
+ [PASS] 08p zero com casas recusado
+ [PASS] 08q separador de milhar recusado
+ [PASS] 08r separador sem decimais recusado
+ [PASS] 08s separador sem inteiro recusado
+ [PASS] 08t simbolo de moeda recusado
+ [PASS] 08u FormatarCotacao(5.15) = 5,1500
+ [PASS] 08v inteiro com 4 casas
+ [PASS] 08w menor que 1
+ [PASS] 08x sem separador de milhar
+ [PASS] 08y arredonda para 4 casas
+ [PASS] 09a pasta do caminho
+ [PASS] 09b sem separador -> vazio
+ [PASS] 09c caminho vazio -> vazio
+ [PASS] 09d mesma pasta sem diferenciar maiusculas (nova revisao, RF-17)
+ [PASS] 09e outra pasta (heranca, RF-14)
+ [PASS] 09f origem vazia -> False
+ [PASS] 09g arquivos nunca salvos -> False
+ [PASS] 10a lista vazia (Empty) -> Empty
+ [PASS] 10b limites preservados
+ [PASS] 10c mais recente primeiro (28/11)
+ [PASS] 10d depois 15/11
+ [PASS] 10e mais antiga por ultimo (10/11)
+ [PASS] 10f linha inteira acompanha a data
+ [PASS] 10g data continua Date
+ [PASS] 10h entrada nao e alterada
+ [PASS] 10i empate: ordem estavel
+==========================================================
+EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas: 171 | Falhas: 0
+==========================================================
+
+>>> RunPriceTableUiContractTests
+--- AUDITORIA DE CONTRATOS DE INTERFACE (SPEC-010) ---
+ [PASS] 11a sem cfg_*: identificacao ausente
+ [PASS] 11b numero 999: False
+ [PASS] 11c numero 999: nada gravado
+ [PASS] 11d numero 999: caixa nao criada
+ [PASS] 11e frete fora de CIF/FOB: False
+ [PASS] 11f nome vazio: False
+ [PASS] 11g cotacao negativa: False
+ [PASS] 11h entradas invalidas: nada gravado
+ [PASS] 11i Application.Run DefinirIdentificacao: True
+ [PASS] 11j cfg_NomeTabelaPrecos
+ [PASS] 11k cfg_NumeroTabelaPrecos
+ [PASS] 11l cfg_TipoFreteTabela
+ [PASS] 11m nome definido oculto
+ [PASS] 11n cfg_OrigemIdentificacao = FullName
+ [PASS] 11o estado: identificada
+ [PASS] 11p caixa criada
+ [PASS] 11q uma unica caixa
+ [PASS] 11r texto da caixa (nome, numero, UF, frete)
+ [PASS] 11s texto da caixa com a revisao do arquivo atual
+ [PASS] 11t sem linha de confirmacao
+ [PASS] 11u nenhuma mensagem exibida
+ [PASS] 12a Left = A1.Left
+ [PASS] 12b Top = A1.Top
+ [PASS] 12c Width = largura da coluna A
+ [PASS] 12d Height = linhas 1 a 8
+ [PASS] 12e fonte Aptos
+ [PASS] 12f negrito
+ [PASS] 12g tamanho 14
+ [PASS] 12h fonte branca
+ [PASS] 12i quebra de texto
+ [PASS] 12j sem redimensionar ao texto
+ [PASS] 12k mover e dimensionar com celulas
+ [PASS] 12l preenchimento ceruleo
+ [PASS] 12m sem contorno
+ [PASS] 12n centralizado na vertical
+ [PASS] 12o centralizado na horizontal
+ [PASS] 12p OnAction = PriceTable_EditarIdentificacao
+ [PASS] 12q forma bloqueada (Locked)
+ [PASS] 12r AlternativeText com o numero
+ [PASS] 13a coluna A oculta: caixa some (largura 0)
+ [PASS] 13b reexibida: largura da coluna A
+ [PASS] 13c reexibida: mesma posicao
+ [PASS] 13d reexibida: mesmo texto
+ [PASS] 13e sincronizada oculta: volta com a largura da coluna A
+ [PASS] 13f sincronizada oculta: altura das linhas 1 a 8
+ [PASS] 14a uma unica caixa apos tres alteracoes
+ [PASS] 14b texto da ultima confirmacao
+ [PASS] 14c cotacao gravada
+ [PASS] 14d cotacao em numero invariante
+ [PASS] 14e caixa de Exportacoes com a cotacao (Criterio 17)
+ [PASS] 14f fora de Exportacoes a cotacao e descartada
+ [PASS] 14g caixa sem cotacao fora de Exportacoes
+ [PASS] 14h troca de FOB para CIF refletida na caixa (Criterio 16)
+ [PASS] 14i caixa apagada e recriada
+ [PASS] 15a recem gravada: identificada
+ [PASS] 15b PrecificacaoIdentificada = True
+ [PASS] 15c mesma pasta, outro arquivo: identificada (RF-17)
+ [PASS] 15d outra pasta: herdada (RF-14)
+ [PASS] 15e herdada nao conta como identificada
+ [PASS] 15f sem origem gravada: herdada
+ [PASS] 15g frete minusculo equivale a vazio
+ [PASS] 15h sem frete valido: ausente
+ [PASS] 15i sem numero: ausente
+ [PASS] 16a aspas internas
+ [PASS] 16b texto em partes unidas por &
+ [PASS] 16c formula que nao e texto: vazio
+ [PASS] 16d nome inexistente: vazio
+ [PASS] 16e cotacao nao numerica: 0
+ [PASS] 16f cotacao negativa: 0
+ [PASS] 16g cotacao 5.15
+ [PASS] 16h nome com aspas aceito
+ [PASS] 16i nome com aspas lido de volta
+ [PASS] 17a macro ausente: integracao nao concluida
+ [PASS] 17b macro ausente: retorno Empty
+ [PASS] 17c mensagem do Criterio 7
+ [PASS] 17d identificacao mantida
+ [PASS] 17e caixa mantida
+ [PASS] 17f recuperacao nunca mostra mensagem
+ [PASS] 18a vazio: Salvar desabilitado
+ [PASS] 18b frete sem selecao
+ [PASS] 18c frete em lista fechada
+ [PASS] 18d nome ate 60 caracteres
+ [PASS] 18e numero ate 5 caracteres
+ [PASS] 18f cotacao oculta sem numero de Exportacoes
+ [PASS] 18g nome e numero validos sem frete: Salvar desabilitado
+ [PASS] 18h Estado / UF pela faixa
+ [PASS] 18i revisao do arquivo
+ [PASS] 18j sem avisos
+ [PASS] 18k com FOB escolhido: Salvar habilitado
+ [PASS] 18l numero 999: Salvar desabilitado
+ [PASS] 18m numero 2005 na pasta Parana: aviso visivel
+ [PASS] 18n aviso cita Santa Catarina
+ [PASS] 18o aviso nao bloqueia o Salvar
+ [PASS] 18p numero so com digitos
+ [PASS] 18q 28001: campo Cotacao visivel
+ [PASS] 18r sem cotacao: Salvar desabilitado
+ [PASS] 18s.1 cotacao "0" recusada
+ [PASS] 18s.2 cotacao "-1" recusada
+ [PASS] 18s.3 cotacao "abc" recusada
+ [PASS] 18t cotacao 5,15 aceita
+ [PASS] 18u numero 1002 esconde a cotacao
+ [PASS] 18v Salvar: Confirmado
+ [PASS] 18w nome sem espacos nas pontas
+ [PASS] 18x numero
+ [PASS] 18y frete
+ [PASS] 18z cotacao 5.15
+ [PASS] 18aa cotacao sugerida formatada
+ [PASS] 18ab confirmado com 1002
+ [PASS] 18ac fora de Exportacoes a cotacao enviada e 0
+ [PASS] 18ad Cancelar: Confirmado = False
+ [PASS] 19a lista vazia
+ [PASS] 19b aviso de lista vazia visivel
+ [PASS] 19c texto do aviso
+ [PASS] 19d lista vazia: Gerar desabilitado
+ [PASS] 19e condicao inicial 30 dias
+ [PASS] 19f data inicial = hoje
+ [PASS] 19g condicao ate 40 caracteres
+ [PASS] 19h tres itens
+ [PASS] 19i mais recente primeiro
+ [PASS] 19j mais antiga por ultimo
+ [PASS] 19k atual pre-selecionada (mais recente)
+ [PASS] 19l data e hora dd/mm/aaaa hh:mm:ss
+ [PASS] 19m revisao
+ [PASS] 19n item e data validos: Gerar habilitado
+ [PASS] 19o data inexistente: Gerar desabilitado
+ [PASS] 19p data valida: Gerar habilitado
+ [PASS] 19q arquivo escolhido
+ [PASS] 19r condicao 28 dias
+ [PASS] 19s data 01/12/2026
+ [PASS] 19t atual fora da lista: nada selecionado
+ [PASS] 19u nada selecionado: Gerar desabilitado
+ [PASS] 19v item escolhido pelo usuario
+ [PASS] 19w condicao vazia volta a 30 dias
+ [PASS] 19x Cancelar: nenhum arquivo
+ [PASS] 20a sincronizar a caixa < 0,2 s (0,016 s)
+ [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,000 s)
+ [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,012 s)
+ [PASS] 21a nova revisao: identificada
+ [PASS] 21b origem atualizada para o arquivo atual
+ [PASS] 21c caixa recriada na abertura
+ [PASS] 21d caixa com a revisao do arquivo atual
+ [PASS] 21e sem linha de confirmacao
+ [PASS] 21f nenhuma mensagem exibida
+ [PASS] 21g abrir de novo: uma unica caixa
+ [PASS] 21h abrir de novo: continua identificada
+ [PASS] 21i outra pasta: herdada
+ [PASS] 21j caixa com a linha (confirme a identificacao)
+ [PASS] 21k texto da caixa herdada
+ [PASS] 21l origem mantida ate o usuario confirmar
+ [PASS] 21m herdada: uma unica caixa
+ [PASS] 21n nenhuma mensagem exibida
+ [PASS] 21o confirmada: identificada
+ [PASS] 21p confirmada: linha de confirmacao some
+ [PASS] 21q sem identificacao nem .csv: continua ausente
+ [PASS] 21r nada gravado
+ [PASS] 21s nenhuma caixa criada
+ [PASS] 21t nenhuma mensagem exibida
+ [PASS] 21u parcial: nome mantido
+ [PASS] 21v parcial: numero continua vazio
+ [PASS] 21w parcial: nenhuma caixa criada
+ [PASS] 21x ScreenUpdating, EnableEvents e Calculation restaurados
+ [PASS] 22a barra de outro processo preservada
+ [PASS] 22b AoFechar sem temporizador: nao toca na barra
+ [PASS] 22c AoFechar com a barra vazia: barra continua com o Excel
+==========================================================
+EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 | Falhas: 0
+==========================================================
+
+>>> RunPriceTableCsvContractTests
+--- AUDITORIA DE CONTRATOS (SPEC-011 / lote 1: formato .csv) ---
+ [INFO] separador decimal do sistema: [,] | ADODB.Stream: disponivel
+ [PASS] 01a padrao NOME_NUMERO_DATA_HORA.csv
+ [PASS] 01b / : e _ viram -
+ [PASS] 01c \ * ? aspas < > | tambem viram -
+ [PASS] 01d caracteres de controle viram -
+ [PASS] 01e espacos nas pontas sao removidos
+ [PASS] 01f acentos preservados
+ [PASS] 01g mes, dia, hora, minuto e segundo com 2 digitos
+ [PASS] 01h meia-noite
+ [PASS] 01i 23:59:59
+ [PASS] 01j nome gerado sem caracteres proibidos
+ [PASS] 02a 17 de metadados + cabecalho + 2 linhas + fim com CRLF
+ [PASS] 02b o texto termina com CRLF
+ [PASS] 02c primeira linha
+ [PASS] 02d #nome_tabela
+ [PASS] 02e #numero_tabela
+ [PASS] 02f #tipo_frete
+ [PASS] 02g #salvo_em
+ [PASS] 02h #demonstrativo
+ [PASS] 02i #uf_destino
+ [PASS] 02j #cotacao_dolar vazio
+ [PASS] 02k #regime vazio no layout 1
+ [PASS] 02l #data_vigencia
+ [PASS] 02m #registros = quantidade de linhas (Criterio 5)
+ [PASS] 02n #checksum = 112.75 + 112.75
+ [PASS] 02o cabecalho do layout 1
+ [PASS] 02p primeira linha, igual ao exemplo da spec
+ [PASS] 02q segunda linha
+ [PASS] 02r layout 1 nao tem #municipio_ibge
+ [PASS] 02s #registros do meta e ignorado
+ [PASS] 02t checksum do meta e ignorado
+ [PASS] 02u qtdLinhas = 1
+ [PASS] 02v checksum so da primeira linha
+ [PASS] 02w uma linha de dados
+ [PASS] 03a 16 de metadados + #registros + checksum + cabecalho + 1 linha + fim
+ [PASS] 03b #versao;2
+ [PASS] 03c #regime;RTC_2027
+ [PASS] 03d #data_vigencia
+ [PASS] 03e #municipio_ibge vazio (maior aliquota da UF)
+ [PASS] 03f #registros
+ [PASS] 03g #checksum
+ [PASS] 03h cabecalho do layout 2: sem ipi, com cbs, ibs e sem CBS/IBS
+ [PASS] 03i linha do layout 2, igual ao exemplo da spec
+ [PASS] 03j sem coluna ipi
+ [PASS] 03k #versao ausente grava o layout 1
+ [PASS] 04a escape de ; e aspas, numeros invariantes e Round(x, 2)
+ [PASS] 04b vazio e nao numerico viram campo vazio; 0 continua 0
+ [PASS] 04c codigo numerico vira texto sem formatacao regional
+ [PASS] 04d grupo numerico longo sem notacao cientifica
+ [PASS] 04e metadado com ; fica entre aspas
+ [PASS] 04f quebra de linha em metadado vira espaco
+ [PASS] 05a cabecalho do layout 1 sem colunas de custo, frete, acordo, comissao, outros e margem
+ [PASS] 05b cabecalho do layout 2 sem colunas de custo, frete, acordo, comissao, outros e margem
+ [PASS] 05c layout 1 tem 12 colunas
+ [PASS] 05d layout 2 tem 13 colunas
+ [PASS] 06a soma das duas linhas
+ [PASS] 06b so a primeira linha
+ [PASS] 06c zero linhas = 0
+ [PASS] 06d qtdLinhas maior que a matriz e limitada a ela
+ [PASS] 06e linhas Empty = 0
+ [PASS] 06f preco nao numerico nao entra na soma
+ [PASS] 06g preco vazio nao entra na soma
+ [PASS] 06h Round(soma, 2) limpa o ruido de ponto flutuante
+ [PASS] 06i cada preco e arredondado antes de somar
+ [PASS] 07a zero registros
+ [PASS] 07b checksum 0 sem registros
+ [PASS] 07c so o cabecalho, sem linhas de dados
+ [PASS] 07d #versao padrao
+ [PASS] 07e nome presente
+ [PASS] 07f chave ausente sai vazia
+ [PASS] 07g #versao 3 dispara 1111
+ [PASS] 07h meta Nothing dispara erro 5
+ [PASS] 07i qtdLinhas maior que a matriz dispara erro 5
+ [PASS] 07j linhas que nao sao matriz disparam erro 5
+ [PASS] 07k matriz com menos de 12 colunas dispara erro 5
+ [PASS] 07l o layout 1 aceita matriz de 12 colunas
+ [PASS] 07m o layout 2 exige 14 colunas
+ [PASS] 08a nome valido
+ [PASS] 08b nome
+ [PASS] 08c numero
+ [PASS] 08d data e hora
+ [PASS] 08e sufixo -2 aceito
+ [PASS] 08f o sufixo nao muda a data e hora
+ [PASS] 08g sufixo -13 aceito
+ [PASS] 08h extensao .CSV em maiusculas aceita
+ [PASS] 08i nome com acento
+ [PASS] 08j nome com hifens e espacos
+ [PASS] 08k ida e volta: MontarNomeArquivo -> DecomporNomeArquivo
+ [PASS] 08l ida e volta: data e hora
+ [PASS] 08m nomes fora do padrao ou com data/hora invalida sao recusados
+ [PASS] 08n saidas zeradas quando o nome e invalido
+ [PASS] 09a a pasta .csv ainda nao existe
+ [PASS] 09b GarantirPasta cria a pasta sem erro
+ [PASS] 09c a pasta .csv foi criada
+ [PASS] 09d com a pasta presente, GarantirPasta nao da erro
+ [PASS] 09e separador no fim e aceito
+ [PASS] 09f caminho vazio dispara 1104
+ [PASS] 09g pai inexistente dispara 1104
+ [PASS] 09h a mensagem traz o caminho
+ [PASS] 09i nome livre devolve o proprio nome
+ [PASS] 09j mesmo segundo: sufixo -2 no bloco da hora
+ [PASS] 09k terceiro: sufixo -3 (pasta com separador no fim)
+ [PASS] 09l quarto: sufixo -4
+ [PASS] 09m um nome liberado e reaproveitado
+ [PASS] 09n nome com / : e _ criado no disco
+ [PASS] 09o varredura devolve so os 4 nomes validos (3 de Tabela_12 + o de A-B-C-D)
+ [PASS] 09p itens com caminho completo, nome e numero
+ [PASS] 09q lixo.csv ignorado
+ [PASS] 09r pasta com separador no fim
+ [PASS] 09s pasta inexistente devolve Collection vazia, sem erro
+ [PASS] 09t pasta vazia devolve Collection vazia
+ [PASS] 10a gravacao sem erro
+ [PASS] 10b arquivo criado
+ [PASS] 10c arquivo com pelo menos 3 bytes
+ [PASS] 10d BOM UTF-8 (EF BB BF) no inicio
+ [PASS] 10e logo depois do BOM vem o texto (#v...)
+ [PASS] 10f quebras de linha CRLF gravadas
+ [PASS] 10g 'a' com til gravado em UTF-8 (C3 A3), de #uf_destino;Sao Paulo
+ [PASS] 10h arquivo existente nao e sobrescrito (1104)
+ [PASS] 10i o arquivo continua com o mesmo tamanho
+ [PASS] 10j a mensagem do 1104 traz o caminho completo
+ [PASS] 10k pasta inexistente dispara 1104
+![FAIL] 10l texto vazio grava sem erro | Esperado: [0] obtido: [-2147220400]
+
+RunAllTests NÃO terminou: Exceção de HRESULT: 0x800A9C68
+Cursor do Editor VBA (provável ponto do erro de compilação): Módulo1, linha 462: Err.Raise numErro, "tst_PriceTable_PersistenceContractTests", "Erro inesperado no teste: " & descErro
