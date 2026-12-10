@@ -141,6 +141,7 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Demonstrativo | `RunPriceTableCsvContractTests` (formato do `.csv`: nomes, serialização, gravação e leitura; usa uma pasta temporária em `%TEMP%`, apagada no fim; os testes de disco exigem o Excel do Windows) | 011 |
 | Demonstrativo | `RunPriceTableCatalogContractTests` (catálogo central via ADO: cria as próprias bases em `%TEMP%` e testa também a `mock_Cerulean_DB_TabelasPrecos.xlsx`, se encontrada; aceita o caminho dela como argumento; exige o provedor ACE) | 011 |
 | Demonstrativo | `RunPriceTableAdapterContractTests` (adapter e contratos públicos da spec-011: salvar, listar, recuperar, sincronizar e as macros `Setup_*`; usa uma pasta em `%TEMP%` e abas `tmp_test_s011_n` deste arquivo, ambas apagadas no fim; exige ADODB.Stream e o provedor ACE) | 011 |
+| Demonstrativo | `RunPricing2026ParityTests` (paridade do motor de 2026, Critério 14: congela `tests/fixtures/paridade_2026.csv` na primeira vez e depois compara com ele; usa as bases de `gen_mock_impostos_2026.py`, uma aba `tmp_par2026_1` e uma cópia temporária da base em `<pasta do arquivo>\src\sheets\Cerulean_DB\database\`, tudo apagado no fim; exige o provedor ACE) | 015 |
 | Engine | `RunEngineInfraContractTests` (aceita o caminho da base sintética de log como argumento) | 013 |
 
 Ordem recomendada: contratos (em memória), depois integração (base sintética), depois regressão das specs anteriores do mesmo arquivo. O `RunAllTests` já segue essa ordem.
@@ -481,10 +482,10 @@ O script importa os dois módulos novos (`mod_PriceTable_PersistAdapter` e `tst_
 
 **Teste manual (só o Excel do Windows mostra):**
 
-1. **Aviso do RF-07 de verdade.** Com a base central renomeada, salve uma precificação pelo botão: a mensagem "A precificação foi salva, mas não foi registrada no catálogo central..." aparece uma vez (depois de cerca de 2 s) e a spec-010 mostra "Precificação salva: ...". Os testes automáticos só conferem o texto.
-2. **Ciclo completo pela interface** (botão Salvar Precificação, Gerar Tabela de Preços, seletor, fechar sem salvar e reabrir): o `.csv` aparece em `<pasta da tabela>\.csv`, o seletor lista as precificações com a revisão certa e a abertura recupera nome, número, frete e cotação (spec-010, Critério 11). Erros de validação (por exemplo, arquivo nunca salvo) aparecem numa mensagem "Não foi possível salvar a precificação.", nunca na caixa de erro do VBA.
-3. **Critério 9 com a região em inglês (EUA).** Mude o formato regional do Windows para Inglês (Estados Unidos), rode o `RunAllTests` de novo e confira que os testes continuam todos `[PASS]` (o `.csv` não pode depender de `,` ou `.` regional). Volte para Português (Brasil) depois.
-4. **Criar a base de verdade** (uma única vez): `Setup_CriarBaseTabelasPrecos` mostra o caminho completo e pede confirmação antes de criar `Cerulean_DB_TabelasPrecos.xlsx` em `G:\Ícaro\Cerulean_DB\sheets\database\`. Só rode quando for implantar. Em seguida, `Setup_SincronizarCatalogoPrecificacoes` informa quantos `.csv` foram registrados.
+1. **[Feito em 2026-12-10] Aviso do RF-07 de verdade.** Com a base central renomeada, salve uma precificação pelo botão: a mensagem "A precificação foi salva, mas não foi registrada no catálogo central..." aparece uma vez (depois de cerca de 2 s) e a spec-010 mostra "Precificação salva: ...". Os testes automáticos só conferem o texto.
+2. **[Feito em 2026-12-10] Ciclo completo pela interface** (botão Salvar Precificação, Gerar Tabela de Preços, seletor, fechar sem salvar e reabrir): o `.csv` aparece em `<pasta da tabela>\.csv`, o seletor lista as precificações com a revisão certa e a abertura recupera nome, número, frete e cotação (spec-010, Critério 11). Erros de validação (por exemplo, arquivo nunca salvo) aparecem numa mensagem "Não foi possível salvar a precificação.", nunca na caixa de erro do VBA.
+3. **[Feito em 2026-12-10] Critério 9 com a região em inglês (EUA).** Resultado: `RunAllTests` com 9 OK, 0 falhas (lote 3 281/281), com os tempos `[PERF]` já com ponto decimal, sinal de que o formato regional valeu. Mude o formato regional do Windows para Inglês (Estados Unidos), rode o `RunAllTests` de novo e confira que os testes continuam todos `[PASS]` (o `.csv` não pode depender de `,` ou `.` regional). Volte para Português (Brasil) depois.
+4. **[Feito em 2026-12-10] Criar a base de verdade** (uma única vez; a base oficial foi criada no servidor e a linha do teste foi apagada, então ela está vazia, só com as 21 colunas): `Setup_CriarBaseTabelasPrecos` mostra o caminho completo e pede confirmação antes de criar `Cerulean_DB_TabelasPrecos.xlsx` em `G:\Ícaro\Cerulean_DB\sheets\database\`. Só rode quando for implantar. Em seguida, `Setup_SincronizarCatalogoPrecificacoes` informa quantos `.csv` foram registrados.
 5. **Rede.** O Critério 10 (1,5 s para registrar no catálogo e 1,0 s para listar 200) foi medido só com arquivos locais. Meça uma vez com a base no servidor.
 
 **Decisões e diferenças em relação à spec:**
@@ -526,7 +527,56 @@ O script importa os dois módulos novos (`mod_PriceTable_PersistAdapter` e `tst_
 - **Ajuste do teste 08n (para a 4ª execução):** a recuperação é medida duas vezes. A 1ª chamada (arquivos recém-gravados) só aparece como `[PERF]`; o limite de 0,5 s vale para a 2ª (08n), e o 08o confere que ela devolve o mesmo. Se a 2ª também passar de 0,5 s, a hipótese cai e o problema é da rotina.
 - **4ª execução: 281/281.** Recuperação com 200 arquivos: 1ª chamada 0,391 s, 2ª chamada 0,184 s (08n aprovado). A 1ª chamada variou de 0,906 s para 0,391 s entre execuções, o que reforça que o custo extra é da primeira leitura de arquivos novos, e não da rotina. Outros PERF: salvar 2.000 linhas em 0,164 s; listar 200 pelo catálogo em 0,273 s e pela varredura em 0,230 s; salvar com o catálogo fora do ar em 1,70 s.
 - **Desvio conhecido, ainda não corrigido (decisão do usuário: só medir de novo):** o RF-12 diz que só o bloco de metadados de cada arquivo é lido, mas `PriceTable_LerMetadados` (lote 1) lê o arquivo inteiro e só interpreta o começo. Com os arquivos de 2 linhas do teste isso não pesa; com tabelas reais lidas pela rede, pesaria na recuperação, na varredura da listagem e na sincronização.
+- **Testes manuais (2026-12-10):** feitos o 1 (aviso do RF-07 pelo botão), o 2 (ciclo completo pela interface), o 3 (Critério 9 com o Windows em inglês, EUA: 9 OK, 0 falhas) e o 4 (base oficial criada no servidor, hoje vazia). Pendente: o 5 (Critério 10 com a base no servidor). Na spec-011, ficaram marcados os Critérios 1 a 9 (menos 6D e 6E), 11 e 12 e os Steps 1, 2, 3, 4 e 6; abertos os Critérios 6D, 6E e 10 e o Step 5 (layout de 2027).
 - **Aviso do teste 10:** a `CfPcfic` real do arquivo de teste deu 1101 ("Não há produtos precificados para salvar"). É o esperado se ela estiver sem produtos; com produtos, seria um problema na leitura da tabela.
+
+---
+
+## spec-015, Step 1 (paridade do motor de 2026): roteiro de 2026-12-10
+
+O Step 1 congela o que o motor de 2026 calcula hoje, antes de qualquer mudança nos módulos compartilhados (Critério 14). Nada do motor de 2026 foi alterado. Arquivos novos: `tests/fixtures/gen_mock_impostos_2026.py` (bases sintéticas) e `src/vba/pricing/services/tst_Pricing2026_ParityTests.bas` (teste). O teste ficou num módulo próprio, e não no `tst_Pricing2027_ContractTests.bas` como a spec dizia: ele tem de rodar no demonstrativo de 2026, que não recebe os módulos de 2027. Escrito no macOS e conferido só por script (blocos, variáveis, continuações de linha e strings em ASCII) e por uma simulação em Python do motor de 2026, que reproduz as 44 conferências de ambiente. **Ainda não foi compilado nem rodado.**
+
+**Instalar e rodar** (pelo script, duas vezes):
+
+```
+powershell -ExecutionPolicy Bypass -File tools\run_vba_tests.ps1
+```
+
+1. **1ª execução: congela.** O script gera as duas bases sintéticas (`mock_Cerulean_DB_Impostos_2026.xlsx`, com as colunas `calc_*`, e `..._sem_calc.xlsx`, sem elas), importa o `tst_Pricing2026_ParityTests` (e os módulos do motor de 2026, se faltarem) e roda tudo. Sem `tests\fixtures\paridade_2026.csv`, o teste o grava, **só se todas as conferências passarem**, e relê o arquivo gravado. O script faz o commit do `.csv` junto com o log (mensagem `... + congelamento tests/fixtures/paridade_2026.csv`).
+2. **2ª execução: compara.** Com o `.csv` versionado, o teste roda o motor de novo e compara as 2.800 linhas × 11 valores com o congelado. É a prova de que o congelamento é reprodutível. Daqui em diante, toda execução do `RunAllTests` no demonstrativo confere a paridade (Steps 2 a 7 da spec-015).
+
+**O que o teste faz no arquivo de teste (e desfaz no fim):**
+
+- **Base de impostos:** copia a base sintética para `<pasta do arquivo>\src\sheets\Cerulean_DB\database\Cerulean_DB_Impostos.xlsx`, o primeiro lugar onde o `Config_ResolveDatabaseFile` procura, com um arquivo `paridade_2026.marca` ao lado. No fim, apaga a cópia, a marca e as pastas que criou. Se já existir uma base ali que não seja do teste, o teste não roda (`[SKIP]`) e não a sobrescreve. Se uma execução for interrompida, a próxima reconhece a marca e apaga os restos.
+- **Tabelas:** renomeia a `CfPcfic`, a `CfOperações` e a `CfExcecoesImpostos` verdadeiras para `tstpar_<nome>` e cria as sintéticas numa aba `tmp_par2026_1`. No fim, apaga a aba e devolve os nomes (o teste confere). A `CfPcfic` sintética tem só as 19 colunas que o motor usa, então o resultado não depende do layout da tabela do arquivo.
+- **UF:** escreve a sigla em `AreaCartoes!E9` e devolve o conteúdo original no fim.
+
+**Entradas congeladas:** 50 SKUs × 8 operações (as 6 da `CfOperações` do modelo, uma não cadastrada e a vazia) = 400 linhas por execução do motor.
+
+| Cenário | Base | UF | Modos | Linhas |
+|---|---|---|---|---|
+| A | com `calc_*` | MG | os 5 (margem, PFC, PFU, PBC, PBU) | 2.000 |
+| C | com `calc_*` | `sp` (minúsculas) | margem | 400 |
+| B | sem `calc_*`, exceções na `CfExcecoesImpostos` local | MG | margem | 400 |
+
+O cenário B tem de dar exatamente o mesmo que o A: as duas fontes de exceção (base e tabela local) têm de levar ao mesmo resultado. Os casos de borda (IPI e ST juntos, alíquotas como texto, `calc_*` com `Não`/`não`/`NÃO`/`Nao`, SKU fora da base, custo zero, negativo ou texto, âncora vazia ou inválida, Qtd 0, operação em minúsculas) estão descritos no cabeçalho do `gen_mock_impostos_2026.py` e do `.bas`.
+
+**O que conferir na saída:**
+
+- `[INFO] Base sintética posta em ...` e `[INFO] Tabelas sintéticas na aba tmp_par2026_1; renomeadas durante o teste: 3` (ou menos, se o arquivo não tiver alguma delas).
+- Para cada cenário: `47 SKUs lidos da base sintética` e `colunas calc_* na base = sim/não`.
+- As 44 conferências de ambiente (por exemplo `26001 ICMS = 0,12/1,0325`): provam que o motor leu a base e as tabelas sintéticas, e não as do arquivo.
+- 1ª execução: `[INFO] Congelamento gravado: ...` e a releitura com 0 diferenças. 2ª execução: `Critério 14: 2800 linhas x 11 valores iguais ao congelado (diferença < 1E-12): 0 diferença(s)`.
+- `Tabela CfPcfic do arquivo de volta ao nome original` (e o mesmo para as outras duas).
+- Resultado esperado: 60 asserções (57 se o arquivo não tiver alguma das três tabelas), todas `[PASS]`, e nenhuma regressão nas specs 008 a 011.
+
+**Se houver diferença:** o teste mostra até 20 linhas `[DIFF]` (linha do `.csv`, cenário, modo, código, operação, coluna, valor congelado e valor obtido). "Entradas diferentes" indicam que o teste ou o gerador da base mudou depois do congelamento (não é regressão do motor). Para congelar de novo, de propósito, apague o `.csv` do git e rode duas vezes.
+
+**Decisões e diferenças em relação à spec:**
+
+- **Comparação:** a spec pede diferença menor que 10⁻¹². O `.csv` guarda os números com 15 algarismos significativos (`Str$`), então a tolerância é 10⁻¹² absoluta para valores até 1 e relativa (10⁻¹² × valor) acima de 1. Preços de milhares de reais não cabem em 15 algarismos com 12 casas decimais.
+- **Base sintética, e não a de produção:** a base real vai mudar (cadastro de 2027, P2) e a paridade não pode depender dela. A sintética cobre as mesmas combinações (ICMS 4/7/12/18%, IPI de 0 a 9,75%, ST junto com IPI, PIS/COFINS em pontos percentuais e em fração).
+- **`gen_mock_impostos_2026.py` não pode mudar:** o congelamento depende dele. As exceções da tabela local estão repetidas no `.bas` (`FlagsDoSku`); o cenário B confere que as duas listas são iguais.
 
 ---
 

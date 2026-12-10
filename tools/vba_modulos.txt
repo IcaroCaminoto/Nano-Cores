@@ -51,6 +51,16 @@ DEMONSTRATIVO|src/vba/reports/services/tst_PriceTable_CatalogTests.bas
 DEMONSTRATIVO|src/vba/reports/services/mod_PriceTable_PersistAdapter.bas
 DEMONSTRATIVO|src/vba/reports/services/tst_PriceTable_AdapterTests.bas
 
+# spec-015, Step 1 (paridade do motor de 2026). Os modulos do motor de 2026
+# ja existem no demonstrativo; ficam listados porque o teste os chama direto.
+DEMONSTRATIVO|src/vba/pricing/domain/mod_PricingSchema.bas
+DEMONSTRATIVO|src/vba/pricing/domain/cls_ListState.cls
+DEMONSTRATIVO|src/vba/pricing/domain/cls_AliquotasDTO.cls
+DEMONSTRATIVO|src/vba/pricing/domain/cls_Produto.cls
+DEMONSTRATIVO|src/vba/pricing/data/mod_ImpostoRepository.bas
+DEMONSTRATIVO|src/vba/pricing/services/mod_Multidirectional_Engine.bas
+DEMONSTRATIVO|src/vba/pricing/services/tst_Pricing2026_ParityTests.bas
+
 # spec-013 (Engine)
 ENGINE|src/vba/shared/lib/JsonConverter.bas
 ENGINE|src/vba/shared/dto/mod_Dto_Envelope.bas

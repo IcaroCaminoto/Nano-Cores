@@ -13,7 +13,10 @@
       4. gera as bases sintéticas de tests/fixtures (gen_*.py), se houver Python;
       5. salva o arquivo e roda RunAllTests, que grava o log e recebe a pasta
          tests/fixtures;
-      6. fecha o Excel e faz commit e push só do log (pule com -SemEnviar).
+      6. fecha o Excel e faz commit e push só do log (pule com -SemEnviar) e,
+         na primeira vez que aparecem, dos congelamentos gerados pelos testes
+         (tests/fixtures/paridade_2026.csv, spec-015); um congelamento já
+         versionado nunca é enviado de novo por aqui.
 
     Pré-requisito (uma vez, no Excel da máquina de teste):
       Arquivo > Opções > Central de Confiabilidade > Configurações da Central
@@ -384,15 +387,28 @@ $local["commit_$Hospedeiro"] = (GitOuParar rev-parse HEAD | Select-Object -First
 [System.IO.File]::WriteAllText($ArqLocal, ($local | ConvertTo-Json), $Utf8SemBom)
 
 # ------------------------------------------------------------------------------
-# 6. Git: enviar só o log
+# 6. Git: enviar o log e, só na primeira vez, os congelamentos novos
 # ------------------------------------------------------------------------------
 if (-not $SemGit -and -not $SemEnviar) {
     $relLog = "tests/results/ultimo-$nomeHost.log"
-    $null = GitOuParar add -- $relLog
-    $null = RodarGit diff --cached --quiet -- $relLog
+    # Congelamentos gravados pelos testes (spec-015, Critério 14). Entram no
+    # commit só enquanto ainda não estão no git; depois disso, o teste compara
+    # com eles e nunca os reescreve.
+    $novos = @()
+    foreach ($rel in @('tests/fixtures/paridade_2026.csv')) {
+        if (Test-Path -LiteralPath (Join-Path $Raiz $rel)) {
+            $null = RodarGit ls-files --error-unmatch -- $rel
+            if ($script:GitCodigo -ne 0) { $novos += $rel; Anotar "Congelamento novo para versionar: $rel" }
+        }
+    }
+    $caminhos = @($relLog) + $novos
+    $null = GitOuParar add -- @caminhos
+    $null = RodarGit diff --cached --quiet -- @caminhos
     if ($script:GitCodigo -ne 0) {
         if (-not $resumo) { $resumo = 'sem resumo' }
-        $null = GitOuParar commit --quiet -m "Resultado dos testes ($Hospedeiro): $resumo" -- $relLog
+        $mensagem = "Resultado dos testes ($Hospedeiro): $resumo"
+        if ($novos.Count -gt 0) { $mensagem += ' + congelamento ' + ($novos -join ', ') }
+        $null = GitOuParar commit --quiet -m $mensagem -- @caminhos
         Write-Host "git push ($Branch)..."
         $null = GitOuParar pull --rebase --quiet    # caso o remoto tenha andado durante os testes
         $null = GitOuParar push --quiet
