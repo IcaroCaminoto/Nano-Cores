@@ -1,7 +1,7 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 13:38:30
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 15:17:51
 Arquivo: dev_Demonstrativo de precificação.xlsm
-Commit: 7ce062b Implementa spec-011 lote 2 (Steps 3 e 4): ADO e catálogo central
+Commit: 288dce3 Implementa spec-011 lote 3 (Steps 5 e 6): adapter e contratos públicos
 ##########################################################
 
   fixture: gen_mock_custos.py ok
@@ -9,16 +9,16 @@ Commit: 7ce062b Implementa spec-011 lote 2 (Steps 3 e 4): ADO e catálogo centra
   fixture: gen_mock_tabelas_precos.py ok
 
 INSTALAÇÃO
-  novo: mod_PriceTable_CatalogRepo (src/vba/reports/data/mod_PriceTable_CatalogRepo.bas)
-  novo: tst_PriceTable_CatalogTests (src/vba/reports/services/tst_PriceTable_CatalogTests.bas)
-  36 reinstalado(s), 2 novo(s).
+  novo: mod_PriceTable_PersistAdapter (src/vba/reports/services/mod_PriceTable_PersistAdapter.bas)
+  novo: tst_PriceTable_AdapterTests (src/vba/reports/services/tst_PriceTable_AdapterTests.bas)
+  38 reinstalado(s), 2 novo(s).
   manual: src/vba/pricing/services/sheet_AreaCartoes.vb (sem mudança)
   manual: src/vba/pricing/services/sheet_TabelaCustos.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_BeforePrint.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_Open.vb (sem mudança)
 
 ##########################################################
-RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 13:38:35
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 15:17:57
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -475,8 +475,8 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19w condicao vazia volta a 30 dias
  [PASS] 19x Cancelar: nenhum arquivo
  [PASS] 20a sincronizar a caixa < 0,2 s (0,016 s)
- [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,016 s)
- [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,016 s)
+ [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,020 s)
+ [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,012 s)
  [PASS] 21a nova revisao: identificada
  [PASS] 21b origem atualizada para o arquivo atual
  [PASS] 21c caixa recriada na abertura
@@ -634,7 +634,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 10k pasta inexistente dispara 1104
  [PASS] 10l texto vazio grava sem erro
  [PASS] 10m arquivo vazio = so o BOM (3 bytes)
- [PERF] leitura de 2000 linhas: 0,172 s
+ [PERF] leitura de 2000 linhas: 0,156 s
  [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
  [PASS] 11b matriz com N linhas
  [PASS] 11c matriz com 14 posicoes
@@ -728,7 +728,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 15m linha com # depois do cabecalho nao vira metadado
  [PASS] 15n LerCsv desse mesmo arquivo e recusado
  [PASS] 15o valor entre aspas com ; e aspas duplicadas
- [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,000 s
+ [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,016 s
  [PASS] 15p leitura parcial do arquivo grande
  [PASS] 16a 3 registros apesar das quebras dentro dos campos
  [PASS] 16b quebra LF dentro do campo preservada
@@ -736,7 +736,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 16d o registro seguinte continua intacto
  [PASS] 16e preco do registro com quebra
  [PASS] 16f checksum 10.5 + 20.25 + 30
- [PERF] serializar e gravar 2.000 linhas: 0,098 s | 199 KB
+ [PERF] serializar e gravar 2.000 linhas: 0,086 s | 199 KB
  [PASS] 17a gravar o .csv de 2.000 linhas leva menos de 1,0 s (Criterio 10)
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Falhas: 0
@@ -870,117 +870,19 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Fa
  [PASS] 08g Catalogo_Existe na fixture
  [PASS] 08h só a linha nova entra; a existente não duplica
  [PASS] 08i a linha nova aparece na consulta
- [PERF] incluir 200 registros numa conexão: 0,512 s
+ [PERF] incluir 200 registros numa conexão: 0,484 s
  [PASS] 09a 200 registros incluídos
- [PERF] registrar uma precificação (base com 200 linhas, local): 0,031 s
+ [PERF] registrar uma precificação (base com 200 linhas, local): 0,012 s
  [PASS] 09b registrar no catálogo < 1,5 s (Critério 10, base local)
- [PERF] consultar 201 registros da pasta: 0,109 s
+ [PERF] consultar 201 registros da pasta: 0,125 s
  [PASS] 09c consulta devolve os 201 registros
  [PASS] 09d consulta de 200 registros < 1,0 s (parte do catálogo na listagem do Critério 10)
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Falhas: 0
 ==========================================================
 
->>> RunPdfCoreContractTests
---- AUDITORIA DE CONTRATOS (SPEC-008 / STEP 2: NUCLEO DE PDF) ---
- [PASS] Helvetica 'A' = 667
- [PASS] Helvetica-Bold 'A' = 722
- [PASS] Helvetica espaco (32) = 278
- [PASS] Helvetica ultimo codigo (255) = 500
- [PASS] Helvetica e-agudo (233) = 556
- [PASS] Travessao (WinAnsi 151) = 1000
- [PASS] Largura de 'R$ 12.345,67' a 8 pt
- [PASS] Largura de texto vazio = 0
- [PASS] W1252: travessao vira 151
- [PASS] W1252: ponto medio fica 183
- [PASS] W1252: euro vira 128
- [PASS] W1252: tab e quebras viram espaco
- [PASS] W1252: fora da WinAnsi vira ?
- [PASS] W1252: acento Latin-1 preservado
- [PASS] Escapar: \ ( )
- [PASS] Escapar: texto sem especiais nao muda
- [PASS] Num: 595.28
- [PASS] Num: inteiro
- [PASS] Num: ponto decimal
- [PASS] Num: negativo
- [PASS] Num: arredonda para 2 casas
- [PASS] Quebra: texto que cabe fica em 1 linha
- [PASS] Quebra: texto que cabe volta igual
- [PASS] Quebra por palavras: 3 linhas
- [PASS] Quebra por palavras: nada se perde
- [PASS] Palavra longa: quebrada em 4 linhas
- [PASS] Palavra longa: os caracteres se mantem
- [PASS] Palavra longa: toda linha cabe na largura
- [PASS] Palavra longa na frase: toda linha cabe
- [PASS] Palavra longa na frase: a palavra anterior fica sozinha
- [PASS] Palavra longa na frase: nada se perde
- [PASS] Palavra longa na frase: 6 linhas
- [PASS] Palavra longa na frase: o resto continua com a seguinte
- [PASS] Largura minuscula: 1 caractere por linha
- [PASS] R$ 12.345,67 na coluna de preco: fonte reduzida entre 6 e 8 pt (6,9)
- [PASS] R$ 12.345,67 reduzido cabe na coluna
- [PASS] R$ 12.345,67: maior tamanho em passos de 0,1 pt
- [PASS] R$ 12.345,67: 6,9 pt
- [PASS] Texto que cabe mantem o tamanho
- [PASS] Texto vazio mantem o tamanho
- [PASS] Texto que nao cabe nem a 6 pt: volta o minimo
- [PASS] Texto que nao cabe a 6 pt: condicao do W7
- [PASS] Doc 1 pagina: QtdPaginas = 1
- [PASS] Criterio 8 (1 pagina): xref, startxref e streams
- [PASS] Doc 1 pagina: 6 objetos (4 fixos + pagina + conteudo)
- [PASS] Doc 1 pagina: 1 objeto /Page
- [PASS] Doc 1 pagina: /Count 1
- [PASS] Doc 1 pagina: rodape 'Pagina 1 de 1'
- [PASS] Doc 1 pagina sem imagem: nenhum /XObject
- [PASS] Sem data de criacao nem identificador
- [PASS] Doc 3 paginas: QtdPaginas = 3
- [PASS] Criterio 8 (3 paginas + imagem): xref, startxref e streams
- [PASS] Doc 3 paginas: 11 objetos (4 fixos + 3 x 2 + 1 imagem)
- [PASS] Doc 3 paginas: 3 objetos /Page
- [PASS] Doc 3 paginas: /Kids e /Count
- [PASS] Doc 3 paginas: {p} e {n} trocados em cada pagina
- [PASS] Doc 3 paginas: nenhum marcador sobrando
- [PASS] Imagem repetida: um unico XObject
- [PASS] Recurso /XObject nas paginas 1 e 3
- [PASS] Pagina 2 (objeto 7) sem /XObject
- [PASS] XObject /DCTDecode com largura, altura e tamanho do JPEG
- [PASS] Imagem desenhada com cm e Do
- [PASS] Stream da imagem encontrado
- [PASS] Bytes do JPEG copiados sem recompressao
- [PASS] Criterio 11: dois documentos iguais geram bytes identicos
- [PASS] Criterio 11: Finalizar de novo gera os mesmos bytes
- [PASS] Texto especial escapado e em WinAnsi (1 byte por caractere)
- [PASS] Texto: fonte, cor e posicao de cima para baixo
- [PASS] Primeira primitiva cria a pagina 1
- [PASS] Documento novo: 0 paginas
- [PASS] Documento vazio: PDF valido
- [PASS] Documento vazio: Finalizar gera 1 pagina
- [PASS] Fixture JPEG com 662 bytes
- [PASS] LerJpeg: devolve Byte()
- [PASS] LerJpeg: dimensoes do SOF0
- [PASS] LerJpeg: bytes iguais aos gravados
- [PASS] LerJpeg: arquivo que nao e JPEG devolve Empty
- [PASS] LerJpeg: JPEG truncado devolve Empty
- [PASS] LerJpeg: arquivo ausente devolve Empty
- [PASS] GravarBytes: arquivo com o tamanho dos bytes
- [PASS] GravarBytes: substitui arquivo existente
- [PASS] GravarBytes: arquivo bloqueado gera 1031
- [PASS] GravarBytes: pasta inexistente gera 1032
-==========================================================
-SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
-==========================================================
+>>> RunPriceTableAdapterContractTests
+--- AUDITORIA DE CONTRATOS (SPEC-011 / lote 3: adapter e contratos públicos) ---
 
-==========================================================
-RESUMO RunAllTests (DEMONSTRATIVO)
- OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,06s
- OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,38s
- OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,31s
- OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,09s
- OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,67s
- OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 0,83s
- OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 1,59s
- OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,06s
-----------------------------------------------------------
- OK: 8 | Falhas: 0 | Ausentes: 0 | Fora deste arquivo: 3
- Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base; confira antes de dar a spec por testada.
-==========================================================
+RunAllTests NÃO terminou: Exceção de HRESULT: 0x800A9C68
+Cursor do Editor VBA (provável ponto do erro de compilação): tst_PriceTable_AdapterTests, linha 1691: caminho = m_Pasta & m_Sep & nome
