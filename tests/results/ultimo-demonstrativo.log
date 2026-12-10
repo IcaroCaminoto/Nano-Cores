@@ -1,19 +1,18 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 11:33:43
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-10 11:44:14
 Arquivo: dev_Demonstrativo de precificação.xlsm
-Commit: 54a0ba8 Corrige o lote 1 da spec-011 e a interrup├º├úo do RunAllTests
+Commit: f3b5f73 Corrige a limpeza de M├│dulo1 no script de testes
 ##########################################################
 
 INSTALAÇÃO
-  novo: tst_PriceTable_CsvContractTests (src/vba/reports/services/tst_PriceTable_CsvContractTests.bas)
-  35 reinstalado(s), 1 novo(s).
+  36 reinstalado(s), 0 novo(s).
   manual: src/vba/pricing/services/sheet_AreaCartoes.vb (sem mudança)
   manual: src/vba/pricing/services/sheet_TabelaCustos.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_BeforePrint.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_Open.vb (sem mudança)
 
 ##########################################################
-RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 11:33:51
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-10 11:44:18
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -442,7 +441,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19x Cancelar: nenhum arquivo
  [PASS] 20a sincronizar a caixa < 0,2 s (0,016 s)
  [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,000 s)
- [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,016 s)
+ [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,023 s)
  [PASS] 21a nova revisao: identificada
  [PASS] 21b origem atualizada para o arquivo atual
  [PASS] 21c caixa recriada na abertura
@@ -475,7 +474,239 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
 ==========================================================
 
 >>> RunPriceTableCsvContractTests
-![AUSENTE] RunPriceTableCsvContractTests | Não é possível executar a macro ''dev_Demonstrativo de precificação.xlsm'!RunPriceTableCsvContractTests'. Talvez ela não esteja disponível nesta pasta de trabalho ou todas as macros estejam desabilitadas.
+--- AUDITORIA DE CONTRATOS (SPEC-011 / lote 1: formato .csv) ---
+ [INFO] separador decimal do sistema: [,] | ADODB.Stream: disponivel
+ [PASS] 01a padrao NOME_NUMERO_DATA_HORA.csv
+ [PASS] 01b / : e _ viram -
+ [PASS] 01c \ * ? aspas < > | tambem viram -
+ [PASS] 01d caracteres de controle viram -
+ [PASS] 01e espacos nas pontas sao removidos
+ [PASS] 01f acentos preservados
+ [PASS] 01g mes, dia, hora, minuto e segundo com 2 digitos
+ [PASS] 01h meia-noite
+ [PASS] 01i 23:59:59
+ [PASS] 01j nome gerado sem caracteres proibidos
+ [PASS] 02a 17 de metadados + cabecalho + 2 linhas + fim com CRLF
+ [PASS] 02b o texto termina com CRLF
+ [PASS] 02c primeira linha
+ [PASS] 02d #nome_tabela
+ [PASS] 02e #numero_tabela
+ [PASS] 02f #tipo_frete
+ [PASS] 02g #salvo_em
+ [PASS] 02h #demonstrativo
+ [PASS] 02i #uf_destino
+ [PASS] 02j #cotacao_dolar vazio
+ [PASS] 02k #regime vazio no layout 1
+ [PASS] 02l #data_vigencia
+ [PASS] 02m #registros = quantidade de linhas (Criterio 5)
+ [PASS] 02n #checksum = 112.75 + 112.75
+ [PASS] 02o cabecalho do layout 1
+ [PASS] 02p primeira linha, igual ao exemplo da spec
+ [PASS] 02q segunda linha
+ [PASS] 02r layout 1 nao tem #municipio_ibge
+ [PASS] 02s #registros do meta e ignorado
+ [PASS] 02t checksum do meta e ignorado
+ [PASS] 02u qtdLinhas = 1
+ [PASS] 02v checksum so da primeira linha
+ [PASS] 02w uma linha de dados
+ [PASS] 03a 16 de metadados + #registros + checksum + cabecalho + 1 linha + fim
+ [PASS] 03b #versao;2
+ [PASS] 03c #regime;RTC_2027
+ [PASS] 03d #data_vigencia
+ [PASS] 03e #municipio_ibge vazio (maior aliquota da UF)
+ [PASS] 03f #registros
+ [PASS] 03g #checksum
+ [PASS] 03h cabecalho do layout 2: sem ipi, com cbs, ibs e sem CBS/IBS
+ [PASS] 03i linha do layout 2, igual ao exemplo da spec
+ [PASS] 03j sem coluna ipi
+ [PASS] 03k #versao ausente grava o layout 1
+ [PASS] 04a escape de ; e aspas, numeros invariantes e Round(x, 2)
+ [PASS] 04b vazio e nao numerico viram campo vazio; 0 continua 0
+ [PASS] 04c codigo numerico vira texto sem formatacao regional
+ [PASS] 04d grupo numerico longo sem notacao cientifica
+ [PASS] 04e metadado com ; fica entre aspas
+ [PASS] 04f quebra de linha em metadado vira espaco
+ [PASS] 05a cabecalho do layout 1 sem colunas de custo, frete, acordo, comissao, outros e margem
+ [PASS] 05b cabecalho do layout 2 sem colunas de custo, frete, acordo, comissao, outros e margem
+ [PASS] 05c layout 1 tem 12 colunas
+ [PASS] 05d layout 2 tem 13 colunas
+ [PASS] 06a soma das duas linhas
+ [PASS] 06b so a primeira linha
+ [PASS] 06c zero linhas = 0
+ [PASS] 06d qtdLinhas maior que a matriz e limitada a ela
+ [PASS] 06e linhas Empty = 0
+ [PASS] 06f preco nao numerico nao entra na soma
+ [PASS] 06g preco vazio nao entra na soma
+ [PASS] 06h Round(soma, 2) limpa o ruido de ponto flutuante
+ [PASS] 06i cada preco e arredondado antes de somar
+ [PASS] 07a zero registros
+ [PASS] 07b checksum 0 sem registros
+ [PASS] 07c so o cabecalho, sem linhas de dados
+ [PASS] 07d #versao padrao
+ [PASS] 07e nome presente
+ [PASS] 07f chave ausente sai vazia
+ [PASS] 07g #versao 3 dispara 1111
+ [PASS] 07h meta Nothing dispara erro 5
+ [PASS] 07i qtdLinhas maior que a matriz dispara erro 5
+ [PASS] 07j linhas que nao sao matriz disparam erro 5
+ [PASS] 07k matriz com menos de 12 colunas dispara erro 5
+ [PASS] 07l o layout 1 aceita matriz de 12 colunas
+ [PASS] 07m o layout 2 exige 14 colunas
+ [PASS] 08a nome valido
+ [PASS] 08b nome
+ [PASS] 08c numero
+ [PASS] 08d data e hora
+ [PASS] 08e sufixo -2 aceito
+ [PASS] 08f o sufixo nao muda a data e hora
+ [PASS] 08g sufixo -13 aceito
+ [PASS] 08h extensao .CSV em maiusculas aceita
+ [PASS] 08i nome com acento
+ [PASS] 08j nome com hifens e espacos
+ [PASS] 08k ida e volta: MontarNomeArquivo -> DecomporNomeArquivo
+ [PASS] 08l ida e volta: data e hora
+ [PASS] 08m nomes fora do padrao ou com data/hora invalida sao recusados
+ [PASS] 08n saidas zeradas quando o nome e invalido
+ [PASS] 09a a pasta .csv ainda nao existe
+ [PASS] 09b GarantirPasta cria a pasta sem erro
+ [PASS] 09c a pasta .csv foi criada
+ [PASS] 09d com a pasta presente, GarantirPasta nao da erro
+ [PASS] 09e separador no fim e aceito
+ [PASS] 09f caminho vazio dispara 1104
+ [PASS] 09g pai inexistente dispara 1104
+ [PASS] 09h a mensagem traz o caminho
+ [PASS] 09i nome livre devolve o proprio nome
+ [PASS] 09j mesmo segundo: sufixo -2 no bloco da hora
+ [PASS] 09k terceiro: sufixo -3 (pasta com separador no fim)
+ [PASS] 09l quarto: sufixo -4
+ [PASS] 09m um nome liberado e reaproveitado
+ [PASS] 09n nome com / : e _ criado no disco
+ [PASS] 09o varredura devolve so os 4 nomes validos (3 de Tabela_12 + o de A-B-C-D)
+ [PASS] 09p itens com caminho completo, nome e numero
+ [PASS] 09q lixo.csv ignorado
+ [PASS] 09r pasta com separador no fim
+ [PASS] 09s pasta inexistente devolve Collection vazia, sem erro
+ [PASS] 09t pasta vazia devolve Collection vazia
+ [PASS] 10a gravacao sem erro
+ [PASS] 10b arquivo criado
+ [PASS] 10c arquivo com pelo menos 3 bytes
+ [PASS] 10d BOM UTF-8 (EF BB BF) no inicio
+ [PASS] 10e logo depois do BOM vem o texto (#v...)
+ [PASS] 10f quebras de linha CRLF gravadas
+ [PASS] 10g 'a' com til gravado em UTF-8 (C3 A3), de #uf_destino;Sao Paulo
+ [PASS] 10h arquivo existente nao e sobrescrito (1104)
+ [PASS] 10i o arquivo continua com o mesmo tamanho
+ [PASS] 10j a mensagem do 1104 traz o caminho completo
+ [PASS] 10k pasta inexistente dispara 1104
+ [PASS] 10l texto vazio grava sem erro
+ [PASS] 10m arquivo vazio = so o BOM (3 bytes)
+ [PERF] leitura de 2000 linhas: 0,203 s
+ [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
+ [PASS] 11b matriz com N linhas
+ [PASS] 11c matriz com 14 posicoes
+ [PASS] 11d base 1 nas linhas
+ [PASS] 11e #registros = numero de linhas (Criterio 5)
+ [PASS] 11f textos identicos (descricao com ; e aspas, codigo de barras com zeros)
+ [PASS] 11g quantidade, peso, IPI e ICMS ST identicos
+ [PASS] 11h todo preco dentro de 0,005 de Round(P, 2) (Criterio 3)
+ [PASS] 11i campos vazios voltam como Empty, nunca 0; posicoes 13 e 14 Empty
+ [PASS] 11j textos voltam como String
+ [PASS] 11k numeros voltam como Double
+ [PASS] 11l codigo de barras preserva os zeros a esquerda
+ [PASS] 11m descricao com ; e aspas intacta
+ [PASS] 11n preco unitario final vazio da linha 50 (Empty)
+ [PASS] 11o IPI vazio da linha 77 (Empty)
+ [PASS] 11p checksum gravado = Round(soma dos precos finais da caixa, 2) (Criterio 4)
+ [PASS] 11q metadados identicos aos gravados (Criterio 9)
+ [PASS] 11r #versao lida
+ [PASS] 11s #municipio_ibge ausente no layout 1 volta vazio
+ [PASS] 12a quantidade de registros
+ [PASS] 12b #versao;2
+ [PASS] 12c #regime;RTC_2027
+ [PASS] 12d #data_vigencia
+ [PASS] 12e #municipio_ibge
+ [PASS] 12f posicao 7 (ipi) no layout 2 (Empty)
+ [PASS] 12g posicao 13 = cbs
+ [PASS] 12h posicao 14 = ibs
+ [PASS] 12i posicao 9 = preco sem CBS/IBS caixa
+ [PASS] 12j posicao 10 = preco sem CBS/IBS unitario
+ [PASS] 12k posicao 11 = preco final caixa
+ [PASS] 12l posicao 12 = preco final unitario
+ [PASS] 12m posicao 8 = icms_st
+ [PASS] 12n todas as linhas do layout 2 conferem (Criterio 3, K do layout 2)
+ [PASS] 13a arquivo integro le sem erro
+ [PASS] 13b arquivo inexistente dispara 1113
+ [PASS] 13c a mensagem traz o caminho
+ [PASS] 13d LerMetadados tambem dispara 1113
+ [PASS] 13e #versao;3 dispara 1111 (Criterio 6E)
+ [PASS] 13f LerMetadados tambem recusa a #versao;3
+ [PASS] 13g #versao ausente dispara 1111
+ [PASS] 13h coluna obrigatoria ausente dispara 1111
+ [PASS] 13i a mensagem informa a coluna
+ [PASS] 13j #registros ausente dispara 1111
+ [PASS] 13k so metadados, sem cabecalho, dispara 1111
+ [PASS] 13l arquivo vazio dispara 1111
+ [PASS] 13m LerMetadados de arquivo vazio dispara 1111
+ [PASS] 13n linha com campo a menos dispara 1112
+ [PASS] 13o a mensagem informa a linha (19)
+ [PASS] 13p valor numerico invalido dispara 1112
+ [PASS] 13q a mensagem informa a coluna
+ [PASS] 13r o arquivo gerado nao usa virgula decimal
+ [PASS] 13s virgula decimal no arquivo e recusada (formato invariante)
+ [PASS] 13t aspas que nao fecham disparam 1112
+ [PASS] 13u checksum adulterado dispara 1114 (Criterio 4)
+ [PASS] 13v preco editado depois de gravado dispara 1114
+ [PASS] 13w #registros diferente do numero de linhas dispara 1114
+ [PASS] 13x diferenca de 0,004 no checksum esta dentro da tolerancia
+ [PASS] 13y em caso de erro, outMeta fica Nothing e outRegistros Empty
+ [PASS] 14a arquivo de teste sem #regime e #data_vigencia
+ [PASS] 14b arquivo da versao 1.3 e lido sem erro
+ [PASS] 14c campos ausentes existem em outMeta
+ [PASS] 14d #regime ausente volta vazio
+ [PASS] 14e #data_vigencia ausente volta vazio
+ [PASS] 14f posicao 13 no layout 1 (Empty)
+ [PASS] 14g posicao 14 no layout 1 (Empty)
+ [PASS] 14h posicao 7 = ipi no layout 1
+ [PASS] 14i colunas fora de ordem e coluna extra: 1 registro
+ [PASS] 14j codigo localizado pelo nome
+ [PASS] 14k descricao localizada pelo nome
+ [PASS] 14l preco_final_caixa localizado pelo nome
+ [PASS] 14m preco_final_unitario localizado pelo nome
+ [PASS] 14n peso_kg localizado pelo nome
+ [PASS] 14o arquivo sem registros devolve 0
+ [PASS] 14p outRegistros (Empty)
+ [PASS] 14q #registros;0
+ [PASS] 14r linhas em branco sao ignoradas
+ [PASS] 14s arquivo com quebras LF e lido
+ [PASS] 14t segunda linha do arquivo LF
+ [PASS] 15a #versao
+ [PASS] 15b #nome_tabela com acento
+ [PASS] 15c #numero_tabela
+ [PASS] 15d #tipo_frete
+ [PASS] 15e #revisao
+ [PASS] 15f #demonstrativo
+ [PASS] 15g #registros
+ [PASS] 15h #checksum
+ [PASS] 15i chaves opcionais existem, mesmo vazias
+ [PASS] 15j dicionario sem diferenciar maiusculas
+ [PASS] 15k chave consultada em maiusculas
+ [PASS] 15l LerMetadados ignora o corpo do arquivo
+ [PASS] 15m linha com # depois do cabecalho nao vira metadado
+ [PASS] 15n LerCsv desse mesmo arquivo e recusado
+ [PASS] 15o valor entre aspas com ; e aspas duplicadas
+ [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,016 s
+ [PASS] 15p leitura parcial do arquivo grande
+ [PASS] 16a 3 registros apesar das quebras dentro dos campos
+ [PASS] 16b quebra LF dentro do campo preservada
+ [PASS] 16c quebra CRLF dentro do campo preservada
+ [PASS] 16d o registro seguinte continua intacto
+ [PASS] 16e preco do registro com quebra
+![FAIL] 16f checksum 10.5 + 20.25 + 30 | Esperado ~[60,75] obtido: [6075]
+ [PERF] serializar e gravar 2.000 linhas: 0,125 s | 199 KB
+ [PASS] 17a gravar o .csv de 2.000 linhas leva menos de 1,0 s (Criterio 10)
+==========================================================
+EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 223 | Falhas: 1
+==========================================================
+![ERRO] tst_PriceTable_CsvContractTests (-2147220505): Uma ou mais assercoes contratuais da SPEC-011 falharam.
 
 >>> RunPdfCoreContractTests
 --- AUDITORIA DE CONTRATOS (SPEC-008 / STEP 2: NUCLEO DE PDF) ---
@@ -568,15 +799,15 @@ SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
 
 ==========================================================
 RESUMO RunAllTests (DEMONSTRATIVO)
- OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,19s
- OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,52s
- OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,00s
- OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,09s
- OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,72s
- AUSENTE spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | macro não encontrada (módulo não importado?)
- OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,19s
+ OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,09s
+ OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,50s
+ OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,02s
+ OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,10s
+ OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,66s
+ FALHA   spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 1,07s | erro -2147220505: Uma ou mais assercoes contratuais da SPEC-011 falharam.
+ OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,09s
 ----------------------------------------------------------
- OK: 6 | Falhas: 0 | Ausentes: 1 | Fora deste arquivo: 3
+ OK: 6 | Falhas: 1 | Ausentes: 0 | Fora deste arquivo: 3
  Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base; confira antes de dar a spec por testada.
 ==========================================================
 
