@@ -1,20 +1,27 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-11 00:24:49
-Arquivo: @Demonstrativo de precificação.xlsm
-Commit: 713c595 Fixtures added
+run_vba_tests.ps1 | host: DEMONSTRATIVO | 2026-12-11 08:35:32
+Arquivo: dev_Demonstrativo de precificação.xlsm
+Commit: f1f11df Motor de 2027 (spec-015, Steps 2 a 7)
 ##########################################################
 
-[AVISO] Python não encontrado: as bases de tests\fixtures não foram geradas; os testes que dependem delas aparecem como [SKIP].
+  fixture: gen_mock_custos.py ok
+  fixture: gen_mock_impostos_2026.py ok
+  fixture: gen_mock_impostos_2027.py ok
+  fixture: gen_mock_log.py ok
+  fixture: gen_mock_tabelas_precos.py ok
 
 INSTALAÇÃO
-  40 reinstalado(s), 0 novo(s).
+  novo: tst_Pricing2026_ParityTests (src/vba/pricing/services/tst_Pricing2026_ParityTests.bas)
+  40 reinstalado(s), 1 novo(s).
   manual: src/vba/pricing/services/sheet_AreaCartoes.vb (sem mudança)
   manual: src/vba/pricing/services/sheet_TabelaCustos.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_BeforePrint.vb (sem mudança)
   manual: src/vba/pricing/services/workbook_Open.vb (sem mudança)
+  manual: src/vba/pricing2027/services/sheet_AreaCartoes2027.vb (MUDOU desde a última execução: cole à mão)
+  manual: src/vba/pricing2027/services/sheet_TabelaCustos2027.vb (MUDOU desde a última execução: cole à mão)
 
 ##########################################################
-RunAllTests | @Demonstrativo de precificac¸a~o.xlsm | host: DEMONSTRATIVO | 2026-12-11 00:24:55
+RunAllTests | dev_Demonstrativo de precificação.xlsm | host: DEMONSTRATIVO | 2026-12-11 08:35:42
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -126,7 +133,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-009 / contratos): 99 asserções | Aprovadas: 99 | F
 
 >>> RunCostPackageIntegrationTests
 --- INTEGRACAO ADO (SPEC-009) com base sintetica ---
- Base sintetica: C:\Users\Mabey\Documents\Nano Cores\tests\fixtures\mock_Cerulean_DB_Custos.xlsx
+ Base sintetica: C:\Users\icaro\Documents\NanoCores\tests\fixtures\mock_Cerulean_DB_Custos.xlsx
  [PASS] I1a somente os 3 pacotes validos da base
  [PASS] I1b ordem: MM_ULT
  [PASS] I1c ordem: MM_90D
@@ -470,9 +477,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19v item escolhido pelo usuario
  [PASS] 19w condicao vazia volta a 30 dias
  [PASS] 19x Cancelar: nenhum arquivo
- [PASS] 20a sincronizar a caixa < 0,2 s (0,006 s)
- [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,015 s)
- [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,019 s)
+ [PASS] 20a sincronizar a caixa < 0,2 s (0,000 s)
+ [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,018 s)
+ [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,016 s)
  [PASS] 21a nova revisao: identificada
  [PASS] 21b origem atualizada para o arquivo atual
  [PASS] 21c caixa recriada na abertura
@@ -630,7 +637,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 10k pasta inexistente dispara 1104
  [PASS] 10l texto vazio grava sem erro
  [PASS] 10m arquivo vazio = so o BOM (3 bytes)
- [PERF] leitura de 2000 linhas: 0,269 s
+ [PERF] leitura de 2000 linhas: 0,221 s
  [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
  [PASS] 11b matriz com N linhas
  [PASS] 11c matriz com 14 posicoes
@@ -724,7 +731,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 15m linha com # depois do cabecalho nao vira metadado
  [PASS] 15n LerCsv desse mesmo arquivo e recusado
  [PASS] 15o valor entre aspas com ; e aspas duplicadas
- [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,010 s
+ [PERF] LerMetadados de um arquivo de 2.000 linhas: 0,016 s
  [PASS] 15p leitura parcial do arquivo grande
  [PASS] 16a 3 registros apesar das quebras dentro dos campos
  [PASS] 16b quebra LF dentro do campo preservada
@@ -732,7 +739,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 164 asserções | Aprovadas: 164 |
  [PASS] 16d o registro seguinte continua intacto
  [PASS] 16e preco do registro com quebra
  [PASS] 16f checksum 10.5 + 20.25 + 30
- [PERF] serializar e gravar 2.000 linhas: 0,088 s | 199 KB
+ [PERF] serializar e gravar 2.000 linhas: 0,172 s | 199 KB
  [PASS] 17a gravar o .csv de 2.000 linhas leva menos de 1,0 s (Criterio 10)
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Falhas: 0
@@ -856,7 +863,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Fa
  [PASS] 07c conexão fechada mesmo com erro
  [PASS] 07d registro sem data legível descartado
  [PASS] 07e salvo_em regional: data e hora tiradas do nome do arquivo
- Base sintética: C:\Users\Mabey\Documents\Nano Cores\tests\fixtures\mock_Cerulean_DB_TabelasPrecos.xlsx
+ Base sintética: C:\Users\icaro\Documents\NanoCores\tests\fixtures\mock_Cerulean_DB_TabelasPrecos.xlsx
  [PASS] 08a fixture com 2 registros
  [PASS] 08b consulta pela pasta da fixture
  [PASS] 08c nome com apóstrofo
@@ -866,11 +873,11 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Fa
  [PASS] 08g Catalogo_Existe na fixture
  [PASS] 08h só a linha nova entra; a existente não duplica
  [PASS] 08i a linha nova aparece na consulta
- [PERF] incluir 200 registros numa conexão: 0,533 s
+ [PERF] incluir 200 registros numa conexão: 0,457 s
  [PASS] 09a 200 registros incluídos
- [PERF] registrar uma precificação (base com 200 linhas, local): 0,063 s
+ [PERF] registrar uma precificação (base com 200 linhas, local): 0,033 s
  [PASS] 09b registrar no catálogo < 1,5 s (Critério 10, base local)
- [PERF] consultar 201 registros da pasta: 0,143 s
+ [PERF] consultar 201 registros da pasta: 0,125 s
  [PASS] 09c consulta devolve os 201 registros
  [PASS] 09d consulta de 200 registros < 1,0 s (parte do catálogo na listagem do Critério 10)
 ==========================================================
@@ -1020,8 +1027,8 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 03bt catálogo: demonstrativo
  [PASS] 03bv quatro salvamentos, quatro caminhos distintos
  [PASS] 03bw os quatro arquivos existem (nenhum foi sobrescrito)
- [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-11_002502-2.csv
- [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-11_002502-3.csv
+ [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-11_083548-2.csv
+ [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-11_083548-3.csv
  [PASS] 03bx os quatro estão no catálogo, sem duplicar
  [PASS] 03by nome com / : e _ gera arquivo válido
  [PASS] 03bz o nome sanitizado ainda segue o padrão
@@ -1069,7 +1076,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 05aa LEGADO_PIS_COFINS: layout da versão 1
  [PASS] 05ab o regime é gravado como veio
  [PASS] 05ac regime 2027 sem as colunas do schema de 2027: 1102
- [PERF] salvar com o catálogo indisponível (3 tentativas): 1,69 s
+ [PERF] salvar com o catálogo indisponível (3 tentativas): 1,66 s
  [PASS] 06a o .csv foi gravado mesmo sem o catálogo
  [PASS] 06b o caminho foi devolvido normalmente, sem erro
  [PASS] 06c três tentativas antes de desistir (RF-07)
@@ -1138,9 +1145,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 08i Exemplo02 recupera o dele
  [PASS] 08j demonstrativo sem .csv: Empty (Empty)
  [PASS] 08k a recuperação não grava nada
- [PERF] recuperar a identificação com 200 arquivos (100 mais novos de outro demonstrativo), 1ª leitura dos arquivos recém-gravados: 1,049 s
+ [PERF] recuperar a identificação com 200 arquivos (100 mais novos de outro demonstrativo), 1ª leitura dos arquivos recém-gravados: 0,893 s
  [PASS] 08m com 200 arquivos acha o do Exemplo01
- [PERF] recuperar a identificação com 200 arquivos, 2ª chamada (arquivos já lidos): 0,215 s
+ [PERF] recuperar a identificação com 200 arquivos, 2ª chamada (arquivos já lidos): 0,137 s
  [PASS] 08o a 2ª chamada devolve o mesmo
  [PASS] 08n menos de 0,5 s com 200 arquivos já lidos uma vez (Critério 12)
  [PASS] 09a base ausente: 0 registros, sem erro
@@ -1162,15 +1169,15 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 09q nada a incluir
  [WARN] 10 CfPcfic real: o salvamento falhou (-2147220403): Não há produtos precificados para salvar.
  [WARN] 10 isso depende do conteúdo deste arquivo (tabela vazia ou colunas diferentes); confira se é esperado.
- [PERF] salvar 2.000 linhas (.csv e catálogo): 0,239 s
+ [PERF] salvar 2.000 linhas (.csv e catálogo): 0,203 s
  [PASS] 11a salvar 2.000 linhas em menos de 2,5 s (1,0 s do .csv mais 1,5 s do catálogo; Critério 10)
  [PASS] 11b o .csv tem as 2.000 linhas
- [PERF] primeira listagem (registra 200 pendentes): 3,062 s
+ [PERF] primeira listagem (registra 200 pendentes): 2,529 s
  [PASS] 11c os 200 foram registrados na primeira listagem
- [PERF] listar 200 precificações (catálogo): 0,318 s
+ [PERF] listar 200 precificações (catálogo): 0,268 s
  [PASS] 11d 200 linhas na matriz
  [PASS] 11e listar 200 precificações em menos de 1,0 s (Critério 10)
- [PERF] listar 200 precificações (só pela varredura da pasta): 0,268 s
+ [PERF] listar 200 precificações (só pela varredura da pasta): 0,221 s
  [PASS] 11f varredura: 200 linhas
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 3): 281 asserções | Aprovadas: 281 | Falhas: 0
@@ -1267,8 +1274,8 @@ SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
 
 >>> RunPricing2026ParityTests
 --- PARIDADE DO MOTOR DE 2026 (SPEC-015 / Critério 14) ---
- [INFO] Base sintética posta em C:\Users\Mabey\Documents\NanoCoresTestes\src\sheets\Cerulean_DB\database\Cerulean_DB_Impostos.xlsx durante o teste
- [INFO] Tabelas sintéticas na aba tmp_par2026_1; renomeadas durante o teste: 3
+ [INFO] Base sintética posta em C:\Users\icaro\Documents\src\sheets\Cerulean_DB\database\Cerulean_DB_Impostos.xlsx durante o teste
+ [INFO] Tabelas sintéticas na aba tmp_par2026_1; renomeadas durante o teste: 2
  [PASS] Cenário A (MG): 47 SKUs lidos da base sintética (esperado 47)
  [PASS] Cenário A (MG): colunas calc_* na base = sim
  [INFO] Cenário A (MG): motor rodado em 5 modo(s)
@@ -1278,7 +1285,7 @@ SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
  [PASS] Cenário B (MG): 47 SKUs lidos da base sintética (esperado 47)
  [PASS] Cenário B (MG): colunas calc_* na base = não
  [INFO] Cenário B (MG): motor rodado em 1 modo(s)
- [INFO] 2800 linhas calculadas pelo motor de 2026 em 1,312 s
+ [INFO] 2800 linhas calculadas pelo motor de 2026 em 0,920 s
 --- Conferências do ambiente (base e tabelas sintéticas) ---
  [PASS] 26001 IPIF = 0,0325 (base sintética)
  [PASS] 26001 STF = 0
@@ -1325,34 +1332,32 @@ SPEC-008 / Step 2: 83 asserções | Aprovadas: 83 | Falhas: 0
  [PASS] 26001 SP ("sp"): ICMS 18%
  [PASS] 26015 SP: ICMS 4 (pontos percentuais)
  [PASS] Cenário B (CfExcecoesImpostos local) = cenário A (calc_* na base): 0 diferença(s)
- [INFO] Congelamento gravado: C:\Users\Mabey\Documents\Nano Cores\tests\fixtures\paridade_2026.csv (2800 linhas). O run_vba_tests.ps1 faz o commit dele junto com o log.
---- Releitura do congelamento recém-gravado ---
+--- Comparação com o congelamento: C:\Users\icaro\Documents\NanoCores\tests\fixtures\paridade_2026.csv ---
  [PASS] Congelamento: versão #paridade_2026;v1
  [PASS] Congelamento: colunas esperadas
  [PASS] Congelamento: 2800 linhas (calculadas agora: 2800)
  [PASS] Congelamento: todas as linhas com 24 campos
  [PASS] Entradas iguais às congeladas (código, operação, fator, custo, âncora...): 0 diferença(s)
- [PASS] Releitura: 2800 linhas x 11 valores iguais ao congelado (diferença < 1E-12): 0 diferença(s)
+ [PASS] Critério 14: 2800 linhas x 11 valores iguais ao congelado (diferença < 1E-12): 0 diferença(s)
  [PASS] Tabela CfPcfic do arquivo de volta ao nome original
  [PASS] Tabela CfOperações do arquivo de volta ao nome original
- [PASS] Tabela CfExcecoesImpostos do arquivo de volta ao nome original
 ==========================================================
-EXECUÇÃO CONCLUÍDA (SPEC-015 / paridade do motor de 2026): 60 asserções | Aprovadas: 60 | Falhas: 0
+EXECUÇÃO CONCLUÍDA (SPEC-015 / paridade do motor de 2026): 59 asserções | Aprovadas: 59 | Falhas: 0
 ==========================================================
 
 ==========================================================
 RESUMO RunAllTests (DEMONSTRATIVO)
- OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,09s
- OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 1,24s
- OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,21s
- OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,12s
- OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,75s
- OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 1,30s
- OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 2,45s
- OK      spec-011 RunPriceTableAdapterContractTests - Precificacao salva: adapter e contratos publicos (lote 3) | 14,09s
- OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,09s
- OK      spec-015 RunPricing2026ParityTests - Paridade do motor de 2026 (Criterio 14, base sintetica) | 1,77s
+ OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,19s
+ OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,60s
+ OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,44s
+ OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,11s
+ OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,69s
+ OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 1,18s
+ OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 1,62s
+ OK      spec-011 RunPriceTableAdapterContractTests - Precificacao salva: adapter e contratos publicos (lote 3) | 10,59s
+ OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,11s
+ OK      spec-015 RunPricing2026ParityTests - Paridade do motor de 2026 (Criterio 14, base sintetica) | 1,19s
 ----------------------------------------------------------
- OK: 10 | Falhas: 0 | Ausentes: 0 | Fora deste arquivo: 3
+ OK: 10 | Falhas: 0 | Ausentes: 0 | Fora deste arquivo: 5
  Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base; confira antes de dar a spec por testada.
 ==========================================================
