@@ -707,10 +707,11 @@ Private Sub UiTest_12_GeometriaEFormatacao()
     Dim shp As Shape
 
     Set ws = AbaTeste()
+    ' A caixa e criada mesmo com a coluna A oculta (so a geometria depende dela)
+    Call PriceTable_DefinirIdentificacao("TABELA GEOMETRIA", "1002", "CIF")
     If ws.Columns(1).Hidden Then
         TstLog " [SKIP] 12 coluna A oculta: geometria nao conferida"
     Else
-        Call PriceTable_DefinirIdentificacao("TABELA GEOMETRIA", "1002", "CIF")
         Set shp = CaixaAtual()
         Verificar Abs(shp.Left - ws.Range("A1").Left) <= 0.5, "12a Left = A1.Left"
         Verificar Abs(shp.Top - ws.Range("A1").Top) <= 0.5, "12b Top = A1.Top"

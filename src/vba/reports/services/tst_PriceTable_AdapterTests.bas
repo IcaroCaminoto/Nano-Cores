@@ -717,7 +717,7 @@ Private Sub Test_05_Layout2027()
         VerificarIgual ErroDe("PriceTable_SalvarInstantaneo", "T", "1002", "CIF"), 0, "05ac arquivo de 2027 (schema presente): salva sem erro"
     Else
         VerificarIgual ErroDe("PriceTable_SalvarInstantaneo", "T", "1002", "CIF"), vbObjectError + 1102, "05ac regime 2027 sem as colunas do schema de 2027: 1102"
-    End If"
+    End If
     PriceTable_PersistenciaAmbienteTeste Nothing
 End Sub
 
