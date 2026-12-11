@@ -157,6 +157,7 @@ Public Sub RunPricing2027IntegrationTests()
     On Error GoTo Falha
     CapturarEstado
     Application.Calculation = xlCalculationManual     ' o arquivo real pode ter muitas formulas: nada recalcula a cada escrita
+    Application.EnableEvents = False                  ' os Worksheet_Change das abas reais nao podem reagir ao teste (MsgBox)
     LimparRestos
     m_PodeCriarAbas = Not ThisWorkbook.ProtectStructure
     If Not m_PodeCriarAbas Then
@@ -730,6 +731,7 @@ Private Sub Test_06_Restauracao()
     Verificar Assinatura(lo) = antes And Pricing2027_QtdAvisos() = 1, "17 UF vazia: avisa e n" & ChrW(227) & "o toca a tabela"
     Pricing2027_AmbienteTeste Nothing
     Application.Calculation = xlCalculationManual
+    Application.EnableEvents = False
 End Sub
 
 ' ==============================================================================
