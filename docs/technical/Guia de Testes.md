@@ -13,7 +13,8 @@ Cada spec declara o hospedeiro no campo `host_file` do cabeçalho (`.agent/specs
 | Arquivo | Specs |
 |---|---|
 | `Nano_Cores_CoreEngine.xlsm` | 001, 002, 003, 006, 007, 012, 013 e a geração em lote da 008 |
-| `Demonstrativo de Precificacao.xlsm` | 004, 005, 008 (geração unitária), 009, 010, 011, 014 |
+| `Demonstrativo de Precificacao.xlsm` | 004, 005, 008 (geração unitária), 009, 010, 011, 014 e a paridade do motor de 2026 (spec-015, Step 1) |
+| `Demonstrativo de Precificacao 2027.xlsm` (o nome do arquivo de teste **precisa ter "2027"**) | 015 (motor de 2027), mais tudo o que é comum aos dois demonstrativos (008, 009, 010, 011) |
 
 Os módulos de `src/vba/shared/` (por exemplo `mod_AppExecution`, `mod_Config`, `mod_AdoExcel`, `tst_RunAll`) vão para **os dois** arquivos.
 
@@ -142,6 +143,8 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Demonstrativo | `RunPriceTableCatalogContractTests` (catálogo central via ADO: cria as próprias bases em `%TEMP%` e testa também a `mock_Cerulean_DB_TabelasPrecos.xlsx`, se encontrada; aceita o caminho dela como argumento; exige o provedor ACE) | 011 |
 | Demonstrativo | `RunPriceTableAdapterContractTests` (adapter e contratos públicos da spec-011: salvar, listar, recuperar, sincronizar e as macros `Setup_*`; usa uma pasta em `%TEMP%` e abas `tmp_test_s011_n` deste arquivo, ambas apagadas no fim; exige ADODB.Stream e o provedor ACE) | 011 |
 | Demonstrativo | `RunPricing2026ParityTests` (paridade do motor de 2026, Critério 14: congela `tests/fixtures/paridade_2026.csv` na primeira vez e depois compara com ele; usa as bases de `gen_mock_impostos_2026.py`, uma aba `tmp_par2026_1` e uma cópia temporária da base em `<pasta do arquivo>\src\sheets\Cerulean_DB\database\`, tudo apagado no fim; exige o provedor ACE) | 015 |
+| Demonstrativo 2027 | `RunPricing2027ContractTests` (camada pura do motor de 2027, Critérios 1 a 12: casos de ouro, ida e volta, bases dos encargos, vigência, pinça por município e leitura estrita; só o teste 09 e o 10 leem a base sintética `mock_Cerulean_DB_Impostos_2027*.xlsx`, com o provedor ACE) | 015 |
+| Demonstrativo 2027 | `RunPricing2027IntegrationTests` (adapter do motor de 2027 numa `CfPcfic` sintética em `tmp_par2027_1`, Critérios 13 e 15 a 18; a `CfPcfic` verdadeira fica renomeada durante o teste; o Setup guarda e devolve os nomes `cfg_*`) | 015 |
 | Engine | `RunEngineInfraContractTests` (aceita o caminho da base sintética de log como argumento) | 013 |
 
 Ordem recomendada: contratos (em memória), depois integração (base sintética), depois regressão das specs anteriores do mesmo arquivo. O `RunAllTests` já segue essa ordem.
@@ -577,6 +580,76 @@ O cenário B tem de dar exatamente o mesmo que o A: as duas fontes de exceção 
 - **Comparação:** a spec pede diferença menor que 10⁻¹². O `.csv` guarda os números com 15 algarismos significativos (`Str$`), então a tolerância é 10⁻¹² absoluta para valores até 1 e relativa (10⁻¹² × valor) acima de 1. Preços de milhares de reais não cabem em 15 algarismos com 12 casas decimais.
 - **Base sintética, e não a de produção:** a base real vai mudar (cadastro de 2027, P2) e a paridade não pode depender dela. A sintética cobre as mesmas combinações (ICMS 4/7/12/18%, IPI de 0 a 9,75%, ST junto com IPI, PIS/COFINS em pontos percentuais e em fração).
 - **`gen_mock_impostos_2026.py` não pode mudar:** o congelamento depende dele. As exceções da tabela local estão repetidas no `.bas` (`FlagsDoSku`); o cenário B confere que as duas listas são iguais.
+
+---
+
+## spec-015, Steps 2 a 7 (motor de 2027): roteiro de 2026-12-11
+
+Implementação completa da spec-015 v1.2.0, escrita no macOS e conferida só por scripts (balanço de blocos, identificadores não declarados, nomes públicos repetidos entre módulos, strings em ASCII, codificação Windows-1252 com CRLF) e por uma simulação em Python das fórmulas, que reproduz os valores dos Critérios 1 a 8 da spec. **Nada foi compilado nem rodado no Excel.** Código novo em `src/vba/pricing2027/`:
+
+| Arquivo | Papel (módulo da spec) |
+|---|---|
+| `domain/mod_PricingSchema2027.bas` | Module 1: regime, modos, colunas, tetos, nomes, IBGE, erros 1401–1407 |
+| `domain/cls_Regime2027DTO.cls`, `cls_Aliquotas2027DTO.cls` | Module 2: DTOs |
+| `domain/cls_Produto2027.cls` | Module 5: alíquotas efetivas e frações do PFC (seção 3.3) |
+| `data/mod_Imposto2027Repository.bas` | Module 3: pinça de quatro níveis, leitura estrita, colunas faltantes |
+| `services/mod_Pricing2027_Calculo.bas` | Module 6: encargos, PFC por âncora, margem (peça da DLL) |
+| `services/mod_Pricing2027_Engine.bas` | Module 7: motor, porta pública, cache, herança |
+| `services/mod_PricingSetup2027.bas` | Module 8: `Setup_Preparar2027` |
+| `services/sheet_TabelaCustos2027.vb`, `sheet_AreaCartoes2027.vb` | Module 9: módulos de planilha (colar à mão) |
+| `services/tst_Pricing2027_ContractTests.bas`, `tst_Pricing2027_IntegTests.bas` | Module 10: testes |
+| `src/vba/shared/common/mod_DataUtils.bas` | Module 4: `Util_AliquotaFracaoEstrita` e `Util_TentarData` (só funções novas) |
+| `tests/fixtures/gen_mock_impostos_2027.py` | bases sintéticas (principal, `_sobreposta` e `_sem_calc_cbs`) |
+
+### Preparar o arquivo de teste de 2027 (uma vez)
+
+1. Copie `assets/templates/@Demonstrativo de precificação 2027.xlsm` para uma pasta fora do repositório e dê um nome **com "2027"**, por exemplo `C:\Testes\Demonstrativo de Precificacao 2027.xlsm`. O `run_vba_tests.ps1` e o `tst_RunAll` descobrem o host (`DEMONSTRATIVO27`) por esse nome. Crie a pasta `data\` ao lado dela se quiser testar com bases de produção (os testes automáticos não precisam).
+2. Rode o script (o caminho fica guardado em `tools\run_vba_tests.local.json`, uma entrada por host):
+
+   ```
+   powershell -ExecutionPolicy Bypass -File tools\run_vba_tests.ps1 -Arquivo "C:\Testes\Demonstrativo de Precificacao 2027.xlsm"
+   ```
+
+   No arquivo de 2027 o script **remove** `mod_Multidirectional_Engine` e `tst_Pricing2026_ParityTests` (a porta pública do motor de 2027 tem os mesmos nomes), importa os módulos de `src/vba/pricing2027` (linhas `DEMONSTRATIVO27` do `tools/vba_modulos.txt`) e também os comuns (`DEMONSTRATIVO`), inclusive `mod_PricingCatalogo`, `mod_CatalogoService`, `mod_ProdutoRepository` e `cls_ProdutoDTO`, que o motor chama. O log vai para `tests/results/ultimo-demonstrativo27.log`.
+3. Os dois `sheet_*2027.vb` **não** são instalados pelo script (ele só avisa quando mudam). Para o uso real, cole `sheet_TabelaCustos2027.vb` no módulo da aba `TabelaCustos` e `sheet_AreaCartoes2027.vb` no da aba `AreaCartoes`. Os testes automáticos não dependem deles.
+4. Se o Editor VBA acusar "Nome ambíguo" na compilação, sobrou um módulo do motor de 2026 no arquivo (o script avisa o que removeu).
+
+**Ordem recomendada:** 1) o arquivo de 2026, duas vezes (Step 1: congela e compara a paridade); 2) o arquivo de 2027. O arquivo de 2026 também passou a rodar o `tst_RunAll` com a coluna de host `DEMONSTRATIVO26` (só a paridade) e ignora as linhas `DEMONSTRATIVO27`.
+
+### O que o `RunAllTests` roda no arquivo de 2027
+
+Os testes comuns aos dois demonstrativos (specs 009, 010, 011 e 008) e os dois novos da spec-015:
+
+- `RunPricing2027ContractTests`: sem planilha; as alíquotas vêm de DTOs e de coleções em memória (o que o ADO devolveria). Cobre `Util_AliquotaFracaoEstrita` e `Util_TentarData` (Safezone do Step 2), o schema de 2027, os **casos de ouro 1, 2, 2b, 3, 3B, 3C e 3D e a referência SEFA-PR** (Critérios 1 a 4), a ida e volta nos cinco modos (5), as bases dos encargos e a conferência da NF (6 e 7), fator, redução, `calc_cbs` e `calc_ipi` (8), a vigência (9), a pinça por município e a leitura estrita (10 e 11) e a independência de PIS/COFINS (12). O teste 09 repete os Critérios 9 a 11 sobre as bases sintéticas (precisa do provedor ACE; sem ele ou sem as bases, aparece `[SKIP]`).
+- `RunPricing2027IntegrationTests`: no Excel, sobre uma `CfPcfic` sintética numa aba `tmp_par2027_1` (a verdadeira fica renomeada `tstpar27_CfPcfic` durante o teste e volta ao nome no fim). Cobre o motor linha a linha e o RF-11 (01), a ida e volta nos quatro modos de preço (02), **a herança** (Critério 13), o cache e a troca de vigência em menos de 5 s (15), o desempenho de 2.000 linhas (16, só informativo), a restauração do estado e da tabela em cada erro 1401, 1402, 1404, 1405, 1406 e base ausente (17), **o `Setup2027_Preparar` idempotente e a recusa do `cfg_RegimeModelo = LEGADO`** (18) e a porta pública (08). O teste do Setup guarda e devolve os nomes `cfg_*` e as células `U5`, `V5`, `U7` e `V7` de `AreaCartoes`.
+
+**O que conferir na saída:**
+
+- As linhas `[SKIP]` do teste 09 e do `[INFO]` do início da integração: sem a base sintética ou sem ACE, quase tudo da integração some. O lote só vale como testado sem `[SKIP]`.
+- `[PERF] 2.000 linhas: ... s (1ª vez ...) e ... s (cache quente)`. O Critério 16 compara o 2º valor com o motor de 2026 para o mesmo número de linhas. O `RunPricing2026ParityTests` registra o tempo do motor de 2026 (400 linhas por execução do motor); compare por linha. Esse critério não é automático porque os dois motores não existem no mesmo arquivo.
+- Linhas `Tabela CfPcfic do arquivo de volta ao nome original`.
+- O caso 3D do usuário usa o G exato `1000 / (1 − 0,12) = 1.136,3636`: com o PFC arredondado em duas casas (1.375,57), o motor dá 1.136,3651, que fica 0,0051 acima dos "1.136,36" da spec (limite 0,005). O teste compara com o valor exato.
+
+### Teste manual (só o Excel mostra)
+
+1. **Setup no arquivo de verdade.** Na cópia do modelo de 2027 (ainda com a coluna `CBS` no lugar de `Pis/Cofins`), rode `Setup_Preparar2027`: o resumo deve dizer que `CBS` virou `CBS/IBS`, que `P. Base - Ex IPI/ST` e `P.Base Un - Ex IPI/ST` viraram `Preço NF Caixa` e `Preço NF Unitário`, onde ficaram `cfg_DataVigencia` e `cfg_MunicipioIBGE` (células `V5` e `V7` de `AreaCartoes`, com rótulos em `U5` e `U7`) e se a base de impostos tem as abas e colunas de 2027. Rode de novo e confira que nada muda. **Se esses endereços atrapalharem o layout da aba, mova o nome** (Fórmulas > Gerenciador de Nomes): o gatilho da aba e o motor seguem o nome.
+2. **Base de verdade.** Preencha `data\Cerulean_DB_Impostos_2027.xlsx` (Leia-me da própria base), ponha-a no lugar da oficial **depois** de levar os "Não" da `CfExcecoesImpostos` para os `calc_*` (senão o arquivo de 2026 passa a ignorá-los) e confira: vigência 01/01/2027 e 01/04/2027, a UF PR, um SKU com IPI e ST.
+3. **Gatilhos da aba** (colar `sheet_AreaCartoes2027.vb` e `sheet_TabelaCustos2027.vb`): mudar a UF, a vigência e o município recalcula a tabela; editar a margem, o Preço Final e o Preço NF muda a âncora (negrito); digitar um código novo busca custo e cadastro. Data de vigência vazia ou de 2026 mostra a mensagem do erro 1404 ou 1401 e não mexe na tabela.
+4. **Herança** (depende da spec-012): só os testes automáticos cobrem o `Pricing_ImportarLinhasHerdadas`, com o custo e a quantidade vindos de um gancho de teste.
+
+### Decisões e diferenças em relação à spec
+
+- **Dois módulos de teste:** a spec previa um só (`tst_Pricing2027_ContractTests`). Ficaram dois (`tst_Pricing2027_ContractTests` e `tst_Pricing2027_IntegTests`; o nome do segundo tem de caber em 31 caracteres) para separar o que roda sem planilha do que precisa do Excel.
+- **Gancho de teste no motor:** `Pricing2027_AmbienteTeste` (base, UF, vigência, município, operações e custos) deixa o teste de integração fora da base de produção, de `AreaCartoes`, de `CfOperações` e do pacote de custos. Sem o gancho, nada disso é lido.
+- **Nome da aba de IBS por UF:** `Aliquotas_IBS_UF` (maiúsculo, como na spec). O Excel e o ADO ignoram a caixa do nome da aba.
+- **RF-11:** a mensagem única lista os códigos que não estão na base e também as operações **não cadastradas**. Operação **vazia** limpa as derivadas sem aviso (o usuário ainda está digitando, e a mensagem apareceria a cada código novo).
+- **Resposta do `Pricing_ImportarLinhasHerdadas`:** montada à mão no formato do RF-02 da spec-013 (`Status`, `Success`, `ErrorCode`, `ErrorMessage`, `Etapa`, `CorrelationId`, `DuracaoMs`, `PayloadResponse.linhas`), para o módulo não depender do `JsonConverter` (que exige a referência "Microsoft Scripting Runtime"). O `CorrelationId` é um GUID gerado aqui, porque a assinatura da spec não traz o da requisição. Aceita o cabeçalho como vetor ou como matriz de uma linha. Se o cadastro ou o custo não puderem ser preenchidos depois da substituição, devolve `ERRO 1407` com o motivo (a tabela já foi substituída).
+- **Posição de `cfg_DataVigencia` e `cfg_MunicipioIBGE`:** a spec diz "ao lado da UF". Sem ver o layout da aba, o Setup cria os nomes em `V5` e `V7`, com rótulos em `U5` e `U7`, só se esses nomes ainda não existirem.
+- **Setup e a coluna `CBS`:** o `Setup_Preparar2027` converte `Pis/Cofins` **e** `CBS` em `CBS/IBS`, porque os dois modelos em `assets/templates` trazem `CBS` nessa posição. O `.xlsm` do modelo de 2027 não foi alterado: a conversão acontece quando o `Setup_Preparar2027` roda.
+- **Total Encargos (%):** a coluna de fórmula `Total Encargos (%)` do modelo continua somando `Frete:Outros` e `ICMS:ICMS ST` (regra de 2026). Em 2027, comissão e acordo incidem sobre o Preço de NF e não estão na soma, então a coluna deixa de ser o `E` do motor. A spec não a menciona; decidir se ela some ou muda.
+- **Código da spec-011 para o layout 2:** `mod_PriceTable_CsvService`, `mod_PriceTable_PersistAdapter` e os testes dos lotes 1 e 3 ainda usam as colunas antigas (`Col_CBS`, `Col_IBS`, `Col_PrecoSemIBSCBS*`). As funções `Col_CBSIBS`, `Col_PrecoNFCaixa` e `Col_PrecoNFUnitario` existem agora, mas o ajuste dos dois módulos (A-011B e A-011C) é trabalho da spec-011 e **não** foi feito aqui. Até lá, salvar uma precificação no arquivo de 2027 termina em erro 1102.
+- **Critério 16:** medido e registrado, mas não comparado automaticamente com o motor de 2026 (os dois motores não podem estar no mesmo arquivo).
+- **Critério 12 (busca no código-fonte):** feita à mão: nenhum arquivo de `src/vba/pricing2027/` usa as constantes de PIS e COFINS.
 
 ---
 

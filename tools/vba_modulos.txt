@@ -1,7 +1,7 @@
 # Modulos que cada arquivo de teste TEM de ter (usado por tools/run_vba_tests.ps1).
 #
 # Formato: HOST|caminho a partir da raiz do repositorio
-#   HOST = DEMONSTRATIVO, ENGINE ou AMBOS
+#   HOST = DEMONSTRATIVO (2026 e 2027), DEMONSTRATIVO26, DEMONSTRATIVO27, ENGINE ou AMBOS
 #
 # Como o script decide o que instalar:
 #   - todo .bas/.cls de src/vba cujo nome (Attribute VB_Name) ja existe no
@@ -51,15 +51,37 @@ DEMONSTRATIVO|src/vba/reports/services/tst_PriceTable_CatalogTests.bas
 DEMONSTRATIVO|src/vba/reports/services/mod_PriceTable_PersistAdapter.bas
 DEMONSTRATIVO|src/vba/reports/services/tst_PriceTable_AdapterTests.bas
 
-# spec-015, Step 1 (paridade do motor de 2026). Os modulos do motor de 2026
-# ja existem no demonstrativo; ficam listados porque o teste os chama direto.
+# spec-015, Step 1 (paridade do motor de 2026). O motor de 2026 e o teste de paridade
+# so existem no arquivo de 2026 (DEMONSTRATIVO26); os demais modulos do motor de 2026
+# ficam nos dois arquivos, porque o codigo compartilhado depende deles.
 DEMONSTRATIVO|src/vba/pricing/domain/mod_PricingSchema.bas
 DEMONSTRATIVO|src/vba/pricing/domain/cls_ListState.cls
 DEMONSTRATIVO|src/vba/pricing/domain/cls_AliquotasDTO.cls
 DEMONSTRATIVO|src/vba/pricing/domain/cls_Produto.cls
 DEMONSTRATIVO|src/vba/pricing/data/mod_ImpostoRepository.bas
-DEMONSTRATIVO|src/vba/pricing/services/mod_Multidirectional_Engine.bas
-DEMONSTRATIVO|src/vba/pricing/services/tst_Pricing2026_ParityTests.bas
+DEMONSTRATIVO26|src/vba/pricing/services/mod_Multidirectional_Engine.bas
+DEMONSTRATIVO26|src/vba/pricing/services/tst_Pricing2026_ParityTests.bas
+
+# Codigo compartilhado que o motor de 2027 chama (ja existe no arquivo de 2026)
+DEMONSTRATIVO|src/vba/pricing/services/mod_PricingCatalogo.bas
+DEMONSTRATIVO|src/vba/pricing/services/mod_CatalogoService.bas
+DEMONSTRATIVO|src/vba/pricing/data/mod_ProdutoRepository.bas
+DEMONSTRATIVO|src/vba/pricing/domain/cls_ProdutoDTO.cls
+
+# spec-015 (motor de 2027): so no arquivo de 2027 (DEMONSTRATIVO27, nome do arquivo com "2027").
+# No arquivo de 2027 o script remove mod_Multidirectional_Engine e o teste de paridade
+# (nomes duplicados com a porta publica do motor de 2027) e instala tambem tudo o que
+# esta marcado DEMONSTRATIVO. Os sheet_*2027.vb sao colados a mao nas abas.
+DEMONSTRATIVO27|src/vba/pricing2027/domain/mod_PricingSchema2027.bas
+DEMONSTRATIVO27|src/vba/pricing2027/domain/cls_Regime2027DTO.cls
+DEMONSTRATIVO27|src/vba/pricing2027/domain/cls_Aliquotas2027DTO.cls
+DEMONSTRATIVO27|src/vba/pricing2027/domain/cls_Produto2027.cls
+DEMONSTRATIVO27|src/vba/pricing2027/data/mod_Imposto2027Repository.bas
+DEMONSTRATIVO27|src/vba/pricing2027/services/mod_Pricing2027_Calculo.bas
+DEMONSTRATIVO27|src/vba/pricing2027/services/mod_Pricing2027_Engine.bas
+DEMONSTRATIVO27|src/vba/pricing2027/services/mod_PricingSetup2027.bas
+DEMONSTRATIVO27|src/vba/pricing2027/services/tst_Pricing2027_ContractTests.bas
+DEMONSTRATIVO27|src/vba/pricing2027/services/tst_Pricing2027_IntegTests.bas
 
 # spec-013 (Engine)
 ENGINE|src/vba/shared/lib/JsonConverter.bas

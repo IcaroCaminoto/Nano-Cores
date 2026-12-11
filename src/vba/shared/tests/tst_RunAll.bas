@@ -41,7 +41,9 @@ Attribute VB_Name = "tst_RunAll"
 Option Explicit
 
 Private Const HOST_ENGINE As String = "ENGINE"
-Private Const HOST_DEMO As String = "DEMONSTRATIVO"
+Private Const HOST_DEMO As String = "DEMONSTRATIVO"            ' arquivo de 2026 (e testes comuns aos dois)
+Private Const HOST_DEMO26 As String = "DEMONSTRATIVO26"        ' so no arquivo de 2026 (registro)
+Private Const HOST_DEMO27 As String = "DEMONSTRATIVO27"        ' arquivo de 2027 (spec-015)
 Private Const HOST_AMBOS As String = "AMBOS"
 
 Private Const ST_OK As String = "OK"
@@ -60,7 +62,11 @@ Private mLinhasFail As Long
 ' ------------------------------------------------------------------------------
 ' Registro: uma linha por ponto de entrada de teste (Public Sub sem argumentos
 ' obrigatorios). Formato: "HOST|Macro|Spec|Descricao"
-'   HOST = ENGINE, DEMONSTRATIVO ou AMBOS (modulo compartilhado presente nos dois)
+'   HOST = ENGINE, DEMONSTRATIVO, DEMONSTRATIVO26, DEMONSTRATIVO27 ou AMBOS
+'     DEMONSTRATIVO   : os dois demonstrativos (2026 e 2027)
+'     DEMONSTRATIVO26 : so o de 2026 (o nome do arquivo nao tem "2027")
+'     DEMONSTRATIVO27 : so o de 2027 (nome do arquivo com "2027")
+'     AMBOS           : modulo compartilhado presente em todos os arquivos
 ' Ordem: contratos (memoria) antes de integracao (base sintetica).
 ' ------------------------------------------------------------------------------
 Private Function RegistroDeTestes() As Variant
@@ -76,7 +82,9 @@ Private Function RegistroDeTestes() As Variant
         "DEMONSTRATIVO|RunPriceTableCatalogContractTests|spec-011|Precificacao salva: ADO e catalogo (lote 2)", _
         "DEMONSTRATIVO|RunPriceTableAdapterContractTests|spec-011|Precificacao salva: adapter e contratos publicos (lote 3)", _
         "DEMONSTRATIVO|RunPdfCoreContractTests|spec-008|Nucleo de PDF: contratos", _
-        "DEMONSTRATIVO|RunPricing2026ParityTests|spec-015|Paridade do motor de 2026 (Criterio 14, base sintetica)", _
+        "DEMONSTRATIVO26|RunPricing2026ParityTests|spec-015|Paridade do motor de 2026 (Criterio 14, base sintetica)", _
+        "DEMONSTRATIVO27|RunPricing2027ContractTests|spec-015|Motor de 2027: camada pura (Criterios 1 a 12)", _
+        "DEMONSTRATIVO27|RunPricing2027IntegrationTests|spec-015|Motor de 2027: integracao no Excel (Criterios 13 a 18)", _
         "ENGINE|RunEngineInfraContractTests|spec-013|Infra do Engine: envelope, catalogo, despachante e log")
 End Function
 
@@ -99,11 +107,11 @@ Public Sub RunAllTests(Optional ByVal hostForcado As String = vbNullString, _
     mPastaFixtures = Trim$(pastaFixtures)
     host = UCase$(Trim$(hostForcado))
     If Len(host) = 0 Then host = DetectarHost()
-    If host <> HOST_ENGINE And host <> HOST_DEMO And host <> HOST_AMBOS Then
+    If host <> HOST_ENGINE And host <> HOST_DEMO And host <> HOST_DEMO27 And host <> HOST_AMBOS Then
         mCaminhoLog = vbNullString
         mPastaFixtures = vbNullString
         Err.Raise vbObjectError + 998, "tst_RunAll", _
-                  "Host invalido: '" & hostForcado & "'. Use ENGINE, DEMONSTRATIVO ou AMBOS."
+                  "Host invalido: '" & hostForcado & "'. Use ENGINE, DEMONSTRATIVO, DEMONSTRATIVO27 ou AMBOS."
     End If
 
     TstLog String$(58, "#")
@@ -223,6 +231,8 @@ Private Function DetectarHost() As String
     nome = LCase$(ThisWorkbook.Name)
     If InStr(1, nome, "coreengine") > 0 Then
         DetectarHost = HOST_ENGINE
+    ElseIf InStr(1, nome, "demonstrativo") > 0 And InStr(1, nome, "2027") > 0 Then
+        DetectarHost = HOST_DEMO27
     ElseIf InStr(1, nome, "demonstrativo") > 0 Then
         DetectarHost = HOST_DEMO
     Else
@@ -232,6 +242,8 @@ End Function
 
 Private Function PertenceAoHost(ByVal hostTeste As String, ByVal hostAtual As String) As Boolean
     PertenceAoHost = (hostAtual = HOST_AMBOS) Or (hostTeste = HOST_AMBOS) Or (hostTeste = hostAtual)
+    If hostTeste = HOST_DEMO And hostAtual = HOST_DEMO27 Then PertenceAoHost = True
+    If hostTeste = HOST_DEMO26 And hostAtual = HOST_DEMO Then PertenceAoHost = True
 End Function
 
 ' ------------------------------------------------------------------------------

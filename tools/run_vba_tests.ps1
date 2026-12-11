@@ -18,6 +18,10 @@
          (tests/fixtures/paridade_2026.csv, spec-015); um congelamento já
          versionado nunca é enviado de novo por aqui.
 
+    Dois demonstrativos (spec-015): o arquivo de teste de 2026 e o de 2027 são
+    arquivos diferentes. O host sai do nome do arquivo: com "2027" no nome, é
+    DEMONSTRATIVO27 (log em tests/results/ultimo-demonstrativo27.log).
+
     Pré-requisito (uma vez, no Excel da máquina de teste):
       Arquivo > Opções > Central de Confiabilidade > Configurações da Central
       de Confiabilidade > Configurações de Macro > "Confiar no acesso ao modelo
@@ -37,7 +41,7 @@
 [CmdletBinding()]
 param(
     [string]$Arquivo,
-    [ValidateSet('', 'DEMONSTRATIVO', 'ENGINE', 'AMBOS')]
+    [ValidateSet('', 'DEMONSTRATIVO', 'DEMONSTRATIVO27', 'ENGINE', 'AMBOS')]
     [string]$Hospedeiro = '',
     [string]$Branch = 'testes',
     [switch]$SemGit,        # não faz pull nem commit/push
@@ -82,8 +86,19 @@ function GitOuParar {
 function HostDoNome([string]$nome) {
     $n = $nome.ToLowerInvariant()
     if ($n.Contains('coreengine')) { return 'ENGINE' }
+    # o demonstrativo de 2027 (spec-015) tem "2027" no nome do arquivo
+    if ($n.Contains('demonstrativo') -and $n.Contains('2027')) { return 'DEMONSTRATIVO27' }
     if ($n.Contains('demonstrativo')) { return 'DEMONSTRATIVO' }
     return 'AMBOS'
+}
+
+# Um item de vba_modulos.txt vale para o host atual? Os itens DEMONSTRATIVO valem para os
+# dois demonstrativos; DEMONSTRATIVO26 só para o de 2026 e DEMONSTRATIVO27 só para o de 2027.
+function ItemDoHost([string]$itemHost, [string]$hostAtual) {
+    if ($hostAtual -eq 'AMBOS' -or $itemHost -eq 'AMBOS' -or $itemHost -eq $hostAtual) { return $true }
+    if ($itemHost -eq 'DEMONSTRATIVO' -and $hostAtual -eq 'DEMONSTRATIVO27') { return $true }
+    if ($itemHost -eq 'DEMONSTRATIVO26' -and $hostAtual -eq 'DEMONSTRATIVO') { return $true }
+    return $false
 }
 
 # ------------------------------------------------------------------------------
@@ -172,7 +187,7 @@ foreach ($l in [System.IO.File]::ReadAllLines($ArqManifest, $Ansi)) {
     if (-not $l -or $l.StartsWith('#')) { continue }
     $partes = $l.Split('|')
     $h = $partes[0].Trim().ToUpperInvariant(); $rel = $partes[1].Trim()
-    if (-not ($Hospedeiro -eq 'AMBOS' -or $h -eq 'AMBOS' -or $h -eq $Hospedeiro)) { continue }
+    if (-not (ItemDoHost $h $Hospedeiro)) { continue }
     $caminho = Join-Path $Raiz ($rel.Replace('/', '\'))
     if (-not (Test-Path -LiteralPath $caminho)) { Anotar "[AVISO] vba_modulos.txt cita um arquivo que não existe: $rel"; continue }
     $nome = NomeDoComponente (Get-Item -LiteralPath $caminho)
@@ -235,6 +250,18 @@ try {
         $existentes = @{}
         foreach ($c in $proj.VBComponents) { $existentes[$c.Name] = $c }
         $nReinst = 0; $nNovos = 0; $k = 0
+
+        # No arquivo de 2027 não pode haver o motor de 2026: a porta pública tem os mesmos
+        # nomes (Pricing_RecalcularTabela etc.) e o VBA acusaria nome ambíguo.
+        if ($Hospedeiro -eq 'DEMONSTRATIVO27') {
+            foreach ($nomeAntigo in @('mod_Multidirectional_Engine', 'tst_Pricing2026_ParityTests')) {
+                if ($existentes.ContainsKey($nomeAntigo)) {
+                    $proj.VBComponents.Remove($existentes[$nomeAntigo])
+                    $existentes.Remove($nomeAntigo)
+                    Anotar "  removido do arquivo de 2027: $nomeAntigo (motor de 2026)"
+                }
+            }
+        }
 
         foreach ($nome in ($fontes.Keys | Sort-Object)) {
             $f = $fontes[$nome]
