@@ -631,7 +631,7 @@ Private Sub Test_05_Layout2027()
         base = CaminhoTemp("sem_ace.xlsx")
     End If
     Set amb = NovoAmbiente(pasta, "1002 - PR - TABELA 2027 - REV1.xlsm", base)
-    colunas = Array("CBS", "IBS", Nome2027Sem1(), Nome2027Sem2())
+    colunas = Array("CBS/IBS", Nome2027Sem1(), Nome2027Sem2())
     amb("regime") = "RTC_2027"
     amb("vigencia") = DateSerial(2027, 1, 1)
     amb("municipio") = 4106902#
@@ -649,19 +649,20 @@ Private Sub Test_05_Layout2027()
     texto = LerArquivoTexto(caminho)
     Verificar InStr(1, texto, "#versao;2", vbBinaryCompare) > 0, "05f o arquivo traz #versao;2"
     cab = LinhaDeCabecalho(texto)
-    Verificar InStr(1, ";" & cab & ";", ";ipi;", vbBinaryCompare) = 0, "05g sem a coluna ipi (Crit" & ChrW(233) & "rio 6E)"
-    Verificar InStr(1, cab, ";cbs;ibs;", vbBinaryCompare) > 0, "05h colunas cbs e ibs"
-    Verificar InStr(1, cab, "preco_sem_cbs_ibs_caixa;preco_sem_cbs_ibs_unitario", vbBinaryCompare) > 0, "05i colunas preco_sem_cbs_ibs_*"
+    Verificar InStr(1, ";" & cab & ";", ";ipi;cbs_ibs;icms_st;", vbBinaryCompare) > 0, "05g colunas ipi e cbs_ibs (Crit" & ChrW(233) & "rio 6E)"
+    Verificar InStr(1, ";" & cab & ";", ";cbs;", vbBinaryCompare) = 0 And InStr(1, ";" & cab & ";", ";ibs;", vbBinaryCompare) = 0, "05h sem as colunas cbs e ibs separadas"
+    Verificar InStr(1, cab, "preco_nf_caixa;preco_nf_unitario", vbBinaryCompare) > 0 And InStr(1, cab, "preco_sem_cbs_ibs", vbBinaryCompare) = 0, "05i colunas preco_nf_*"
     Verificar InStr(1, ";" & cab & ";", ";preco_base_caixa;", vbBinaryCompare) = 0, "05j sem preco_base_caixa"
     If IsArray(regs) Then
-        VerificarVazio regs(1, 7), "05k posi" & ChrW(231) & ChrW(227) & "o 7 (ipi) vazia no layout 2"
-        VerificarAprox regs(1, 13), 0.087129, "05l posi" & ChrW(231) & ChrW(227) & "o 13 = cbs"
-        VerificarAprox regs(1, 14), 0.000792, "05m posi" & ChrW(231) & ChrW(227) & "o 14 = ibs"
-        VerificarAprox regs(1, 9), 1316.23, "05n posi" & ChrW(231) & ChrW(227) & "o 9 = pre" & ChrW(231) & "o sem CBS/IBS caixa"
-        VerificarAprox regs(1, 10), 109.69, "05o posi" & ChrW(231) & ChrW(227) & "o 10 = pre" & ChrW(231) & "o sem CBS/IBS unit" & ChrW(225) & "rio"
+        VerificarAprox regs(1, 7), 0.05, "05k posi" & ChrW(231) & ChrW(227) & "o 7 = ipi no layout 2"
+        VerificarAprox regs(1, 13), 0.087921, "05l posi" & ChrW(231) & ChrW(227) & "o 13 = cbs_ibs"
+        VerificarVazio regs(1, 14), "05m posi" & ChrW(231) & ChrW(227) & "o 14 (reservada)"
+        VerificarAprox regs(1, 9), 1316.23, "05n posi" & ChrW(231) & ChrW(227) & "o 9 = pre" & ChrW(231) & "o NF caixa"
+        VerificarAprox regs(1, 10), 109.69, "05o posi" & ChrW(231) & ChrW(227) & "o 10 = pre" & ChrW(231) & "o NF unit" & ChrW(225) & "rio"
         VerificarAprox regs(1, 11), 112.75, "05p pre" & ChrW(231) & "o final caixa"
         VerificarAprox regs(2, 12), 18.79, "05q pre" & ChrW(231) & "o final unit" & ChrW(225) & "rio"
-        VerificarVazio regs(3, 13), "05r cbs vazio n" & ChrW(227) & "o vira 0"
+        VerificarVazio regs(3, 13), "05r cbs_ibs vazio n" & ChrW(227) & "o vira 0"
+        VerificarVazio regs(3, 7), "05r2 ipi ""n/d"" vira vazio"
     Else
         Verificar False, "05k registros lidos"
     End If
@@ -710,7 +711,13 @@ Private Sub Test_05_Layout2027()
     amb("regime") = "RTC_2027"
     Set tabela = ConstruirTabela("tmp_cf_2027b", 2, "fixture")
     PriceTable_PersistenciaAmbienteTeste amb, tabela
-    VerificarIgual ErroDe("PriceTable_SalvarInstantaneo", "T", "1002", "CIF"), vbObjectError + 1102, "05ac regime 2027 sem as colunas do schema de 2027: 1102"
+    ' Sem o gancho das colunas, o adapter chama Col_CBSIBS, Col_PrecoNFCaixa e Col_PrecoNFUnitario por
+    ' Application.Run: no arquivo de 2026 elas nao existem (1102); no de 2027 existem e o salvamento funciona.
+    If Schema2027Existe() Then
+        VerificarIgual ErroDe("PriceTable_SalvarInstantaneo", "T", "1002", "CIF"), 0, "05ac arquivo de 2027 (schema presente): salva sem erro"
+    Else
+        VerificarIgual ErroDe("PriceTable_SalvarInstantaneo", "T", "1002", "CIF"), vbObjectError + 1102, "05ac regime 2027 sem as colunas do schema de 2027: 1102"
+    End If"
     PriceTable_PersistenciaAmbienteTeste Nothing
 End Sub
 
@@ -1144,11 +1151,22 @@ Private Function T_SaoPaulo() As String
 End Function
 
 Private Function Nome2027Sem1() As String
-    Nome2027Sem1 = "Pre" & ChrW(231) & "o Sem CBS/IBS Caixa"
+    Nome2027Sem1 = "Pre" & ChrW(231) & "o NF Caixa"
 End Function
 
 Private Function Nome2027Sem2() As String
-    Nome2027Sem2 = "Pre" & ChrW(231) & "o Sem CBS/IBS Unit" & ChrW(225) & "rio"
+    Nome2027Sem2 = "Pre" & ChrW(231) & "o NF Unit" & ChrW(225) & "rio"
+End Function
+
+' True se este arquivo e o de 2027 (as funcoes de schema de 2027 existem).
+Private Function Schema2027Existe() As Boolean
+    Dim v As Variant
+
+    On Error Resume Next
+    v = Application.Run("'" & Replace(ThisWorkbook.Name, "'", "''") & "'!Col_CBSIBS")
+    Schema2027Existe = (Err.Number = 0)
+    Err.Clear
+    On Error GoTo 0
 End Function
 
 Private Function Momento(ByVal ano As Long, ByVal mes As Long, ByVal dia As Long, _
@@ -1235,7 +1253,7 @@ End Function
 Private Function ChavesDaTabela(ByVal layout As Long) As Variant
     If layout = 2 Then
         ChavesDaTabela = Array("descricao", "codigo", "grupo", "qtd", "peso", "barras", "custo", "frete", "acordo", "comissao", _
-                               "outros", "icms", "cbs", "ibs", "ipi", "icmsst", "sem1", "sem2", "margem", "pfc", "pfu")
+                               "outros", "icms", "cbsibs", "ipi", "icmsst", "sem1", "sem2", "margem", "pfc", "pfu")
     Else
         ChavesDaTabela = Array("descricao", "codigo", "grupo", "qtd", "peso", "barras", "custo", "frete", "acordo", "comissao", _
                                "outros", "icms", "piscofins", "ipi", "icmsst", "base1", "base2", "margem", "pfc", "pfu")
@@ -1265,8 +1283,7 @@ Private Function NomeDaChave(ByVal chave As String) As String
         Case "margem":    NomeDaChave = Col_MargemBruta()
         Case "pfc":       NomeDaChave = Col_PrecoFinalCaixa()
         Case "pfu":       NomeDaChave = Col_PrecoFinalUnitario()
-        Case "cbs":       NomeDaChave = "CBS"
-        Case "ibs":       NomeDaChave = "IBS"
+        Case "cbsibs":    NomeDaChave = "CBS/IBS"
         Case "sem1":      NomeDaChave = Nome2027Sem1()
         Case "sem2":      NomeDaChave = Nome2027Sem2()
     End Select
@@ -1303,8 +1320,7 @@ Private Function LinhaSintetica(ByVal modo As String, ByVal i As Long) As Object
             d("base2") = 10#
             d("pfc") = 112.754 + i / 1000#
             d("pfu") = 9.4
-            d("cbs") = 0.087129
-            d("ibs") = 0.000792
+            d("cbsibs") = 0.087921
             d("sem1") = 1316.23
             d("sem2") = 109.69
         Case "vazia"
@@ -1317,13 +1333,13 @@ Private Function LinhaSintetica(ByVal modo As String, ByVal i As Long) As Object
                     d("qtd") = 12#: d("peso") = 6.2: d("barras") = "07891234567895"
                     d("ipi") = 0.05: d("icmsst") = 0#: d("base1") = 98.4: d("base2") = 8.2
                     d("pfc") = 112.754: d("pfu") = 9.4
-                    d("cbs") = 0.087129: d("ibs") = 0.000792: d("sem1") = 1316.23: d("sem2") = 109.69
+                    d("cbsibs") = 0.087921: d("sem1") = 1316.23: d("sem2") = 109.69
                 Case 2
                     d("codigo") = "NC0102": d("descricao") = "Detergente 1 L": d("grupo") = "Limpeza"
                     d("qtd") = 6#: d("peso") = 6.3: d("barras") = "07891234567896"
                     d("ipi") = 0.05: d("icmsst") = 0#: d("base1") = 98.4: d("base2") = 16.4
                     d("pfc") = 112.75: d("pfu") = 18.786
-                    d("cbs") = 0.087129: d("ibs") = 0.000792: d("sem1") = 1316.23: d("sem2") = 219.38
+                    d("cbsibs") = 0.087921: d("sem1") = 1316.23: d("sem2") = 219.38
                 Case 3
                     d("descricao") = "LINHA SEM CODIGO": d("pfc") = 999.99: d("pfu") = 99.99     ' ignorada
                 Case Else
@@ -1341,8 +1357,8 @@ End Function
 
 ' ListObject com a CfPcfic sintética. modo: "fixture" (3 linhas com código e 1
 ' sem), "vazia" (2 linhas sem código) ou "grande" (nGrande linhas).
-' omitir: nome da coluna a deixar de fora. layout 2 traz CBS, IBS e as colunas
-' "Preço Sem CBS/IBS", mais um IPI que não pode ir ao .csv.
+' omitir: nome da coluna a deixar de fora. layout 2 traz CBS/IBS e as colunas
+' "Preço NF Caixa" e "Preço NF Unitário", além do IPI (que no layout 2 vai ao .csv).
 Private Function ConstruirTabela(ByVal nomeLo As String, ByVal layout As Long, ByVal modo As String, _
                                  Optional ByVal omitir As String = vbNullString, Optional ByVal nGrande As Long = 0) As Object
     Dim ws As Worksheet

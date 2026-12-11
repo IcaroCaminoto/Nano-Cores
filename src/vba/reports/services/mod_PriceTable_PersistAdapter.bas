@@ -25,7 +25,7 @@ Attribute VB_Name = "mod_PriceTable_PersistAdapter"
 '   1106 Exportações sem cotação. 1104 e 1111 a 1114 vêm do mod_PriceTable_CsvService.
 ' Integração: a spec-010 chama estes contratos diretamente (mesmo projeto),
 '   porque um erro levantado dentro de uma macro chamada por Application.Run
-'   não volta para quem chamou. As funções de 2027 (Pricing_RegimeAtual, Col_CBS etc.,
+'   não volta para quem chamou. As funções de 2027 (Pricing_RegimeAtual, Col_CBSIBS etc.,
 '   spec-015) também são chamadas por Application.Run, em tratamento de erro
 '   isolado: no demonstrativo de 2026 elas não existem e equivalem a "vazio".
 ' Ganchos de teste (uso exclusivo de tst_PriceTable_AdapterTests; mesmo padrão do
@@ -74,7 +74,7 @@ Private Const POS_PRECO_2 As Long = 10
 Private Const POS_FINAL_CAIXA As Long = 11
 Private Const POS_FINAL_UNIT As Long = 12
 Private Const POS_CBS As Long = 13
-Private Const POS_IBS As Long = 14
+Private Const POS_RESERVADA As Long = 14   ' sem coluna no arquivo
 Private Const QTD_POSICOES As Long = 14
 
 ' ---- Estado de módulo (ganchos de teste) ------------------------------------------------
@@ -340,7 +340,7 @@ End Sub
 '   regime       : no lugar de Application.Run "Pricing_RegimeAtual"
 '   vigencia     : no lugar de cfg_DataVigencia (Date, serial ou texto)
 '   municipio    : no lugar de cfg_MunicipioIBGE
-'   colunas2027  : Array(CBS, IBS, Preço Sem CBS/IBS Caixa, Preço Sem CBS/IBS Unitário)
+'   colunas2027  : Array(CBS/IBS, Preço NF Caixa, Preço NF Unitário)
 ' tabela: ListObject sintético no lugar da CfPcfic. Ambiente = Nothing desliga
 ' tudo e volta ao normal.
 Public Sub PriceTable_PersistenciaAmbienteTeste(ByVal ambiente As Object, Optional ByVal tabela As Object)
@@ -431,12 +431,8 @@ Private Function LerPrecificacaoEmTela(ByRef outLinhas As Variant) As Long
             saida(n, POS_PRECO_2) = PrecoOuVazio(Celula(valores, r, idx(POS_PRECO_2)))
             saida(n, POS_FINAL_CAIXA) = PrecoOuVazio(Celula(valores, r, idx(POS_FINAL_CAIXA)))
             saida(n, POS_FINAL_UNIT) = PrecoOuVazio(Celula(valores, r, idx(POS_FINAL_UNIT)))
-            If layout = 2 Then
-                saida(n, POS_CBS) = NumeroOuVazio(Celula(valores, r, idx(POS_CBS)))
-                saida(n, POS_IBS) = NumeroOuVazio(Celula(valores, r, idx(POS_IBS)))
-            Else
-                saida(n, POS_IPI) = NumeroOuVazio(Celula(valores, r, idx(POS_IPI)))
-            End If
+            saida(n, POS_IPI) = NumeroOuVazio(Celula(valores, r, idx(POS_IPI)))
+            If layout = 2 Then saida(n, POS_CBS) = NumeroOuVazio(Celula(valores, r, idx(POS_CBS)))
         End If
     Next r
 
@@ -460,7 +456,7 @@ End Function
 
 ' Nome da coluna da CfPcfic que alimenta a posição do Integration Contract 03 no
 ' layout dado; "" para a posição que o layout não tem. As colunas de 2027 vêm de
-' cols2027 = Array(CBS, IBS, Preço Sem CBS/IBS Caixa, Preço Sem CBS/IBS Unitário).
+' cols2027 = Array(CBS/IBS, Preço NF Caixa, Preço NF Unitário).
 Private Function NomeDaColunaTela(ByVal pos As Long, ByVal layout As Long, ByVal cols2027 As Variant) As String
     Select Case pos
         Case POS_CODIGO:        NomeDaColunaTela = Col_Codigo()
@@ -472,24 +468,21 @@ Private Function NomeDaColunaTela(ByVal pos As Long, ByVal layout As Long, ByVal
         Case POS_ICMS_ST:       NomeDaColunaTela = Col_ICMSST()
         Case POS_FINAL_CAIXA:   NomeDaColunaTela = Col_PrecoFinalCaixa()
         Case POS_FINAL_UNIT:    NomeDaColunaTela = Col_PrecoFinalUnitario()
-        Case POS_IPI
-            If layout = 1 Then NomeDaColunaTela = Col_IPI()
+        Case POS_IPI:           NomeDaColunaTela = Col_IPI()
         Case POS_PRECO_1
-            If layout = 2 Then NomeDaColunaTela = CStr(cols2027(2)) Else NomeDaColunaTela = Col_PrecoBaseCaixa()
+            If layout = 2 Then NomeDaColunaTela = CStr(cols2027(1)) Else NomeDaColunaTela = Col_PrecoBaseCaixa()
         Case POS_PRECO_2
-            If layout = 2 Then NomeDaColunaTela = CStr(cols2027(3)) Else NomeDaColunaTela = Col_PrecoBaseUnitario()
+            If layout = 2 Then NomeDaColunaTela = CStr(cols2027(2)) Else NomeDaColunaTela = Col_PrecoBaseUnitario()
         Case POS_CBS
             If layout = 2 Then NomeDaColunaTela = CStr(cols2027(0))
-        Case POS_IBS
-            If layout = 2 Then NomeDaColunaTela = CStr(cols2027(1))
     End Select
 End Function
 
-' Nomes das 4 colunas de 2027 (Col_CBS, Col_IBS, Col_PrecoSemIBSCBSCaixa e
-' Col_PrecoSemIBSCBSUnitario, spec-015), chamadas por Application.Run. 1102 se
+' Nomes das 3 colunas de 2027 (Col_CBSIBS, Col_PrecoNFCaixa e Col_PrecoNFUnitario,
+' spec-015), chamadas por Application.Run. 1102 se
 ' alguma função não existir: o arquivo não é um demonstrativo de 2027 completo.
 Private Function Colunas2027() As Variant
-    Dim nomes(0 To 3) As String
+    Dim nomes(0 To 2) As String
     Dim funcoes As Variant
     Dim i As Long
 
@@ -498,8 +491,8 @@ Private Function Colunas2027() As Variant
         Exit Function
     End If
 
-    funcoes = Array("Col_CBS", "Col_IBS", "Col_PrecoSemIBSCBSCaixa", "Col_PrecoSemIBSCBSUnitario")
-    For i = 0 To 3
+    funcoes = Array("Col_CBSIBS", "Col_PrecoNFCaixa", "Col_PrecoNFUnitario")
+    For i = 0 To 2
         nomes(i) = NomeDeSchemaPorRun(CStr(funcoes(i)))
         If Len(nomes(i)) = 0 Then Err.Raise ERR_COLUNA, FONTE, MsgColuna2027(CStr(funcoes(i)))
     Next i

@@ -28,8 +28,9 @@ Attribute VB_Name = "mod_PriceTable_CsvService"
 '            parâmetro. Importável no Engine (a spec-008 lê o .csv por aqui).
 ' Posições (Integration Contract 03), iguais nos dois layouts:
 '   1 codigo | 2 descricao | 3 grupo | 4 qtd_padrao | 5 peso_kg | 6 codigo_barras
-'   7 ipi (só layout 1) | 8 icms_st | 9 e 10 preços (base, ou sem CBS/IBS)
-'   11 preco_final_caixa | 12 preco_final_unitario | 13 cbs | 14 ibs (só layout 2)
+'   7 ipi | 8 icms_st | 9 e 10 preços (base no layout 1; Preço NF no layout 2)
+'   11 preco_final_caixa | 12 preco_final_unitario
+'   13 cbs_ibs (só layout 2) | 14 reservada (sempre Empty)
 ' Erros (vbObjectError + n): 1104 gravação, 1111 formato, 1112 linha inválida,
 '   1113 arquivo inexistente, 1114 integridade (checksum ou contagem).
 ' Conformidade: encoding-rules (strings funcionais 100% ASCII, acentos via ChrW).
@@ -84,7 +85,7 @@ Private Const P_PRECO_2 As Long = 10
 Private Const P_FINAL_CAIXA As Long = 11
 Private Const P_FINAL_UNIT As Long = 12
 Private Const P_CBS As Long = 13
-Private Const P_IBS As Long = 14
+Private Const P_RESERVADA As Long = 14      ' sem coluna no arquivo; Empty na leitura
 Private Const QTD_POSICOES As Long = 14
 
 ' Tipos de coluna
@@ -1103,7 +1104,7 @@ End Function
 Private Function PosicoesDoArquivo(ByVal layout As Long) As Variant
     If layout = 2 Then
         PosicoesDoArquivo = Array(P_CODIGO, P_DESCRICAO, P_GRUPO, P_QTD, P_PESO, P_BARRAS, _
-                                  P_CBS, P_IBS, P_ICMS_ST, P_PRECO_1, P_PRECO_2, P_FINAL_CAIXA, P_FINAL_UNIT)
+                                  P_IPI, P_CBS, P_ICMS_ST, P_PRECO_1, P_PRECO_2, P_FINAL_CAIXA, P_FINAL_UNIT)
     Else
         PosicoesDoArquivo = Array(P_CODIGO, P_DESCRICAO, P_GRUPO, P_QTD, P_PESO, P_BARRAS, _
                                   P_IPI, P_ICMS_ST, P_PRECO_1, P_PRECO_2, P_FINAL_CAIXA, P_FINAL_UNIT)
@@ -1122,16 +1123,13 @@ Private Function NomeDaColuna(ByVal layout As Long, ByVal pos As Long) As String
         Case P_ICMS_ST:     NomeDaColuna = "icms_st"
         Case P_FINAL_CAIXA: NomeDaColuna = "preco_final_caixa"
         Case P_FINAL_UNIT:  NomeDaColuna = "preco_final_unitario"
-        Case P_IPI
-            If layout = 1 Then NomeDaColuna = "ipi"
+        Case P_IPI:         NomeDaColuna = "ipi"
         Case P_PRECO_1
-            If layout = 2 Then NomeDaColuna = "preco_sem_cbs_ibs_caixa" Else NomeDaColuna = "preco_base_caixa"
+            If layout = 2 Then NomeDaColuna = "preco_nf_caixa" Else NomeDaColuna = "preco_base_caixa"
         Case P_PRECO_2
-            If layout = 2 Then NomeDaColuna = "preco_sem_cbs_ibs_unitario" Else NomeDaColuna = "preco_base_unitario"
+            If layout = 2 Then NomeDaColuna = "preco_nf_unitario" Else NomeDaColuna = "preco_base_unitario"
         Case P_CBS
-            If layout = 2 Then NomeDaColuna = "cbs"
-        Case P_IBS
-            If layout = 2 Then NomeDaColuna = "ibs"
+            If layout = 2 Then NomeDaColuna = "cbs_ibs"
     End Select
 End Function
 

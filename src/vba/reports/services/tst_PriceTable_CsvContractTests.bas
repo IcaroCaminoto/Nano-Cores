@@ -177,16 +177,16 @@ Private Function LinhasLayout1() As Variant
     LinhasLayout1 = m
 End Function
 
-' A linha do exemplo do layout 2 (2027): sem IPI, com CBS e IBS.
+' A linha do exemplo do layout 2 (2027): com IPI e CBS/IBS, preco NF no lugar do preco base.
 Private Function LinhasLayout2() As Variant
     Dim m() As Variant
 
     ReDim m(1 To 1, 1 To 14)
     m(1, 1) = "NC0101": m(1, 2) = "Detergente 500 ml": m(1, 3) = "Limpeza"
     m(1, 4) = 12: m(1, 5) = 6.2: m(1, 6) = "07891234567895"
-    m(1, 8) = 0
+    m(1, 7) = 0: m(1, 8) = 0
     m(1, 9) = 1316.23: m(1, 10) = 109.69: m(1, 11) = 1443.1: m(1, 12) = 120.26
-    m(1, 13) = 0.087129: m(1, 14) = 0.000792
+    m(1, 13) = 0.087921
     LinhasLayout2 = m
 End Function
 
@@ -213,12 +213,8 @@ Private Function LinhasSinteticas(ByVal n As Long, ByVal layout As Long) As Vari
         m(i, 4) = qtd
         m(i, 5) = 0.25 + i / 100#
         m(i, 6) = "0789" & Right$("0000000000" & CStr(i), 10)
-        If layout = 1 Then
-            If i Mod 77 <> 0 Then m(i, 7) = 0.05
-        Else
-            m(i, 13) = 0.087129
-            m(i, 14) = 0.000792
-        End If
+        If i Mod 77 <> 0 Then m(i, 7) = 0.05
+        If layout = 2 Then m(i, 13) = 0.087921
         If i Mod 2 = 0 Then m(i, 8) = 0.12 Else m(i, 8) = 0
         m(i, 9) = precoBase
         m(i, 10) = precoBase / qtd
@@ -581,12 +577,14 @@ Private Sub Test_03_SerializarLayout2()
     VerificarIgual linhas(15), "#municipio_ibge;", "03e #municipio_ibge vazio (maior aliquota da UF)"
     VerificarIgual linhas(16), "#registros;1", "03f #registros"
     VerificarIgual linhas(17), "#checksum_preco_final_caixa;1443.1", "03g #checksum"
-    VerificarIgual linhas(18), "codigo;descricao;grupo;qtd_padrao;peso_kg;codigo_barras;cbs;ibs;icms_st;" & _
-                               "preco_sem_cbs_ibs_caixa;preco_sem_cbs_ibs_unitario;preco_final_caixa;preco_final_unitario", _
-                               "03h cabecalho do layout 2: sem ipi, com cbs, ibs e sem CBS/IBS"
+    VerificarIgual linhas(18), "codigo;descricao;grupo;qtd_padrao;peso_kg;codigo_barras;ipi;cbs_ibs;icms_st;" & _
+                               "preco_nf_caixa;preco_nf_unitario;preco_final_caixa;preco_final_unitario", _
+                               "03h cabecalho do layout 2: com ipi e cbs_ibs, preco_nf_*"
     VerificarIgual linhas(19), "NC0101;" & Cit("Detergente 500 ml") & ";Limpeza;12;6.2;" & Cit("07891234567895") & _
-                               ";0.087129;0.000792;0;1316.23;109.69;1443.1;120.26", "03i linha do layout 2, igual ao exemplo da spec"
-    Verificar InStr(1, linhas(18), "ipi;", vbBinaryCompare) = 0, "03j sem coluna ipi"
+                               ";0;0.087921;0;1316.23;109.69;1443.1;120.26", "03i linha do layout 2, igual ao exemplo da spec"
+    Verificar InStr(1, ";" & linhas(18) & ";", ";cbs;", vbBinaryCompare) = 0 And InStr(1, ";" & linhas(18) & ";", ";ibs;", vbBinaryCompare) = 0 _
+              And InStr(1, linhas(18), "preco_sem_cbs_ibs", vbBinaryCompare) = 0 And InStr(1, linhas(18), "preco_base", vbBinaryCompare) = 0, _
+              "03j sem cbs, ibs, preco_sem_cbs_ibs_* nem preco_base_*"
 
     ' #versao ausente vale 1
     meta.Remove "versao"
@@ -1094,11 +1092,11 @@ Private Sub Test_12_IdaEVoltaLayout2()
     VerificarIgual lidoMeta("data_vigencia"), "2027-01-01", "12d #data_vigencia"
     VerificarIgual lidoMeta("municipio_ibge"), "4106902", "12e #municipio_ibge"
 
-    VerificarVazio regs(1, 7), "12f posicao 7 (ipi) no layout 2"
-    VerificarAprox CDbl(regs(1, 13)), 0.087129, "12g posicao 13 = cbs"
-    VerificarAprox CDbl(regs(1, 14)), 0.000792, "12h posicao 14 = ibs"
-    VerificarAprox CDbl(regs(1, 9)), Round(CDbl(lin(1, 9)), 2), "12i posicao 9 = preco sem CBS/IBS caixa"
-    VerificarAprox CDbl(regs(1, 10)), Round(CDbl(lin(1, 10)), 2), "12j posicao 10 = preco sem CBS/IBS unitario"
+    VerificarAprox CDbl(regs(1, 7)), 0.05, "12f posicao 7 = ipi no layout 2"
+    VerificarAprox CDbl(regs(1, 13)), 0.087921, "12g posicao 13 = cbs_ibs"
+    VerificarVazio regs(1, 14), "12h posicao 14 (reservada) no layout 2"
+    VerificarAprox CDbl(regs(1, 9)), Round(CDbl(lin(1, 9)), 2), "12i posicao 9 = preco NF caixa"
+    VerificarAprox CDbl(regs(1, 10)), Round(CDbl(lin(1, 10)), 2), "12j posicao 10 = preco NF unitario"
     VerificarAprox CDbl(regs(1, 11)), Round(CDbl(lin(1, 11)), 2), "12k posicao 11 = preco final caixa"
     VerificarAprox CDbl(regs(1, 12)), Round(CDbl(lin(1, 12)), 2), "12l posicao 12 = preco final unitario"
     VerificarAprox CDbl(regs(1, 8)), 0, "12m posicao 8 = icms_st"
@@ -1111,9 +1109,13 @@ Private Sub Test_12_IdaEVoltaLayout2()
                 falhas = falhas + 1
             End If
         Next c
-        If Not IsEmpty(regs(i, 7)) Then falhas = falhas + 1
-        If Abs(CDbl(regs(i, 13)) - 0.087129) > 0.000000001 Then falhas = falhas + 1
-        If Abs(CDbl(regs(i, 14)) - 0.000792) > 0.000000001 Then falhas = falhas + 1
+        If i Mod 77 = 0 Then
+            If Not IsEmpty(regs(i, 7)) Then falhas = falhas + 1
+        ElseIf Abs(CDbl(regs(i, 7)) - 0.05) > 0.000000001 Then
+            falhas = falhas + 1
+        End If
+        If Abs(CDbl(regs(i, 13)) - 0.087921) > 0.000000001 Then falhas = falhas + 1
+        If Not IsEmpty(regs(i, 14)) Then falhas = falhas + 1
     Next i
     VerificarIgual falhas, 0, "12n todas as linhas do layout 2 conferem (Criterio 3, K do layout 2)"
 End Sub
