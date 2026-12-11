@@ -1,7 +1,7 @@
 ##########################################################
-run_vba_tests.ps1 | host: DEMONSTRATIVO27 | 2026-12-11 09:40:56
+run_vba_tests.ps1 | host: DEMONSTRATIVO27 | 2026-12-11 09:45:14
 Arquivo: dev_Demonstrativo de precificação 2027.xlsm
-Commit: 097fee9 Testes: regime real no teste 10 e tempos por bloco na integracao de 2027
+Commit: 89f04b2 Integracao de 2027: eventos desligados durante o teste
 ##########################################################
 
   fixture: gen_mock_custos.py ok
@@ -20,7 +20,7 @@ INSTALAÇÃO
   manual: src/vba/pricing2027/services/sheet_TabelaCustos2027.vb (sem mudança)
 
 ##########################################################
-RunAllTests | dev_Demonstrativo de precificação 2027.xlsm | host: DEMONSTRATIVO27 | 2026-12-11 09:41:06
+RunAllTests | dev_Demonstrativo de precificação 2027.xlsm | host: DEMONSTRATIVO27 | 2026-12-11 09:45:20
 ##########################################################
 
 >>> Test_AppExecution_SafeZone
@@ -468,9 +468,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / contratos puros): 171 asserções | Aprovadas:
  [PASS] 19v item escolhido pelo usuario
  [PASS] 19w condicao vazia volta a 30 dias
  [PASS] 19x Cancelar: nenhum arquivo
- [PASS] 20a sincronizar a caixa < 0,2 s (0,016 s)
- [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,008 s)
- [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,020 s)
+ [PASS] 20a sincronizar a caixa < 0,2 s (0,000 s)
+ [PASS] 20b abrir frmSalvarPrecificacao < 0,5 s (0,016 s)
+ [PASS] 20c abrir frmSelecionarPrecificacao < 0,5 s (0,016 s)
  [PASS] 21a nova revisao: identificada
  [PASS] 21b origem atualizada para o arquivo atual
  [PASS] 21c caixa recriada na abertura
@@ -628,7 +628,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-010 / interface): 154 asserções | Aprovadas: 154 |
  [PASS] 10k pasta inexistente dispara 1104
  [PASS] 10l texto vazio grava sem erro
  [PASS] 10m arquivo vazio = so o BOM (3 bytes)
- [PERF] leitura de 2000 linhas: 0,223 s
+ [PERF] leitura de 2000 linhas: 0,191 s
  [PASS] 11a PriceTable_LerCsv devolve a quantidade de registros
  [PASS] 11b matriz com N linhas
  [PASS] 11c matriz com 14 posicoes
@@ -864,11 +864,11 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 1): 224 asserções | Aprovadas: 224 | Fa
  [PASS] 08g Catalogo_Existe na fixture
  [PASS] 08h só a linha nova entra; a existente não duplica
  [PASS] 08i a linha nova aparece na consulta
- [PERF] incluir 200 registros numa conexão: 0,492 s
+ [PERF] incluir 200 registros numa conexão: 0,445 s
  [PASS] 09a 200 registros incluídos
- [PERF] registrar uma precificação (base com 200 linhas, local): 0,027 s
+ [PERF] registrar uma precificação (base com 200 linhas, local): 0,016 s
  [PASS] 09b registrar no catálogo < 1,5 s (Critério 10, base local)
- [PERF] consultar 201 registros da pasta: 0,125 s
+ [PERF] consultar 201 registros da pasta: 0,129 s
  [PASS] 09c consulta devolve os 201 registros
  [PASS] 09d consulta de 200 registros < 1,0 s (parte do catálogo na listagem do Critério 10)
 ==========================================================
@@ -1018,8 +1018,8 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 03bt catálogo: demonstrativo
  [PASS] 03bv quatro salvamentos, quatro caminhos distintos
  [PASS] 03bw os quatro arquivos existem (nenhum foi sobrescrito)
- [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-11_094112-2.csv
- [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-11_094112-3.csv
+ [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-11_094524-2.csv
+ [INFO] houve salvamento no mesmo segundo: TABELA TESTE_1002_2026-12-11_094524-3.csv
  [PASS] 03bx os quatro estão no catálogo, sem duplicar
  [PASS] 03by nome com / : e _ gera arquivo válido
  [PASS] 03bz o nome sanitizado ainda segue o padrão
@@ -1068,7 +1068,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 05aa LEGADO_PIS_COFINS: layout da versão 1
  [PASS] 05ab o regime é gravado como veio
  [PASS] 05ac arquivo de 2027 (schema presente): salva sem erro
- [PERF] salvar com o catálogo indisponível (3 tentativas): 1,78 s
+ [PERF] salvar com o catálogo indisponível (3 tentativas): 1,24 s
  [PASS] 06a o .csv foi gravado mesmo sem o catálogo
  [PASS] 06b o caminho foi devolvido normalmente, sem erro
  [PASS] 06c três tentativas antes de desistir (RF-07)
@@ -1137,9 +1137,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 08i Exemplo02 recupera o dele
  [PASS] 08j demonstrativo sem .csv: Empty (Empty)
  [PASS] 08k a recuperação não grava nada
- [PERF] recuperar a identificação com 200 arquivos (100 mais novos de outro demonstrativo), 1ª leitura dos arquivos recém-gravados: 0,297 s
+ [PERF] recuperar a identificação com 200 arquivos (100 mais novos de outro demonstrativo), 1ª leitura dos arquivos recém-gravados: 0,215 s
  [PASS] 08m com 200 arquivos acha o do Exemplo01
- [PERF] recuperar a identificação com 200 arquivos, 2ª chamada (arquivos já lidos): 0,141 s
+ [PERF] recuperar a identificação com 200 arquivos, 2ª chamada (arquivos já lidos): 0,109 s
  [PASS] 08o a 2ª chamada devolve o mesmo
  [PASS] 08n menos de 0,5 s com 200 arquivos já lidos uma vez (Critério 12)
  [PASS] 09a base ausente: 0 registros, sem erro
@@ -1161,15 +1161,15 @@ EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 2): 128 asserções | Aprovadas: 128 | Fa
  [PASS] 09q nada a incluir
  [WARN] 10 CfPcfic real: o salvamento falhou (-2147220403): Não há produtos precificados para salvar.
  [WARN] 10 isso depende do conteúdo deste arquivo (tabela vazia ou colunas diferentes); confira se é esperado.
- [PERF] salvar 2.000 linhas (.csv e catálogo): 0,188 s
+ [PERF] salvar 2.000 linhas (.csv e catálogo): 0,172 s
  [PASS] 11a salvar 2.000 linhas em menos de 2,5 s (1,0 s do .csv mais 1,5 s do catálogo; Critério 10)
  [PASS] 11b o .csv tem as 2.000 linhas
- [PERF] primeira listagem (registra 200 pendentes): 1,191 s
+ [PERF] primeira listagem (registra 200 pendentes): 1,117 s
  [PASS] 11c os 200 foram registrados na primeira listagem
- [PERF] listar 200 precificações (catálogo): 0,270 s
+ [PERF] listar 200 precificações (catálogo): 0,281 s
  [PASS] 11d 200 linhas na matriz
  [PASS] 11e listar 200 precificações em menos de 1,0 s (Critério 10)
- [PERF] listar 200 precificações (só pela varredura da pasta): 0,234 s
+ [PERF] listar 200 precificações (só pela varredura da pasta): 0,219 s
  [PASS] 11f varredura: 200 linhas
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-011 / lote 3): 282 asserções | Aprovadas: 282 | Falhas: 0
@@ -1764,7 +1764,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-015 / camada pura): 482 asserções | Aprovadas: 482
 
 >>> RunPricing2027IntegrationTests
 --- INTEGRAÇÃO (SPEC-015 / motor de 2027 no Excel) ---
- [TEMPO] preparo (aba e tabelas): 0,02 s
+ [TEMPO] preparo (aba e tabelas): 0,03 s
 --- 01 motor (linhas, impostos, RF-11) ---
  [PASS] 01a 27001 = Critério 1: PFC 1.443,1045
  [PASS] 01b 27001 = Critério 1: PNC 1.316,2256
@@ -1813,7 +1813,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-015 / camada pura): 482 asserções | Aprovadas: 482
  [PASS] 01ae modo PFC (caso 3B): margem 28% volta
  [PASS] 01af modo PFC: PNC
  [PASS] 01ag modo PFC: a âncora não muda
- [TEMPO] 01 motor: 0,16 s
+ [TEMPO] 01 motor: 0,13 s
 --- 02 ida e volta nos modos de preço ---
  [PASS] 02 modo PRECO_FINAL_CAIXA: linha 1, margem volta a 28%
  [PASS] 02 modo PRECO_FINAL_CAIXA: linha 2, margem volta a 28%
@@ -1863,9 +1863,9 @@ EXECUÇÃO CONCLUÍDA (SPEC-015 / camada pura): 482 asserções | Aprovadas: 482
  [PASS] 02 modo PRECO_NF_UNITARIO: linha 3, coluna 1 igual à de partida
  [PASS] 02 modo PRECO_NF_UNITARIO: linha 3, coluna 2 igual à de partida
  [PASS] 02 modo PRECO_NF_UNITARIO: linha 3, coluna 3 igual à de partida
- [TEMPO] 02 ida e volta: 0,26 s
+ [TEMPO] 02 ida e volta: 0,22 s
 --- 03 Critério 13 (herança) ---
- [PASS] 13a resposta OK: {"Status":"OK","Success":true,"ErrorCode":0,"ErrorMessage":"","Etapa":"","CorrelationId":"C4D43A98-06D4-4F7B-8491-19CFF2
+ [PASS] 13a resposta OK: {"Status":"OK","Success":true,"ErrorCode":0,"ErrorMessage":"","Etapa":"","CorrelationId":"1F411853-4005-4B2E-A1E7-71893C
  [PASS] 13b resposta informa 3 linhas
  [PASS] 13c resposta no formato do RF-02 (CorrelationId)
  [PASS] 13d a CfPcfic continua achada
@@ -1904,24 +1904,24 @@ EXECUÇÃO CONCLUÍDA (SPEC-015 / camada pura): 482 asserções | Aprovadas: 482
  [PASS] 13w dados que não são matriz: ERRO 1407
  [PASS] 13x cabeçalho que não é vetor: ERRO 1407
  [PASS] 13y erros de entrada não alteram a tabela
- [TEMPO] 03 heranca: 0,18 s
+ [TEMPO] 03 heranca: 0,12 s
 --- 04 Critério 15 (cache e vigência) ---
  [PASS] 15a mesma UF, município e vigência: o cache devolve o mesmo dicionário
  [PASS] 15b outra vigência não reaproveita o cache
  [PASS] 15c cada vigência com a sua CBS (0,113 e 0,11)
  [PASS] 15d outro município: chave diferente
  [PASS] 15e Pricing_LimparCacheImpostos obriga nova leitura
- [PASS] 15f os dois recálculos em menos de 5 s (0,125 s)
+ [PASS] 15f os dois recálculos em menos de 5 s (0,113 s)
  [PASS] 15g 01/01/2027: PFC com CBS 0,11
  [PASS] 15h 01/04/2027: PFC com a CBS da linha 2 (0,113)
  [PASS] 15i a CBS maior dá preço maior
  [TEMPO] 04 cache: 0,30 s
 --- 05 Critério 16 (desempenho, 2.000 linhas) ---
- [PERF] 2.000 linhas: 0,160 s (1ª vez, lê a base) e 0,125 s (cache quente). Compare o 2º valor com o do motor de 2026 (RunPricing2026ParityTests registra o tempo dele).
+ [PERF] 2.000 linhas: 0,156 s (1ª vez, lê a base) e 0,113 s (cache quente). Compare o 2º valor com o do motor de 2026 (RunPricing2026ParityTests registra o tempo dele).
  [PASS] 16a recálculo com cache quente em menos de 10 s
  [PASS] 16b a última linha foi calculada
  [PASS] 16c sem mensagens (todos os SKUs têm impostos)
- [TEMPO] 05 desempenho: 0,38 s
+ [TEMPO] 05 desempenho: 0,37 s
 --- 06 Critério 17 (restauração) ---
  [PASS] 17 1404 data vazia: cursor, eventos, tela e cálculo restaurados
  [PASS] 17 1404 data vazia: a CfPcfic não foi tocada
@@ -1956,7 +1956,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-015 / camada pura): 482 asserções | Aprovadas: 482
  [PASS] 17 base ausente: o usuário foi avisado uma vez (1)
  [PASS] 17 base ausente: há mensagem
  [PASS] 17 UF vazia: avisa e não toca a tabela
- [TEMPO] 06 restauracao: 0,31 s
+ [TEMPO] 06 restauracao: 0,28 s
 --- 08 porta pública ---
  [PASS] 08a MODO_PRECO_BASE_CAIXA vira Preço NF Caixa: margem 28%
  [PASS] 08b a coluna Preço NF Caixa fica em destaque
@@ -1967,7 +1967,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-015 / camada pura): 482 asserções | Aprovadas: 482
  [PASS] 08g Pricing_AplicarDestaqueAncora muda o destaque
  [PASS] 08h e tira o da âncora anterior
  [PASS] 08i modo desconhecido: aviso
- [TEMPO] 08 porta publica: 0,14 s
+ [TEMPO] 08 porta publica: 0,13 s
 --- 07 Critério 18 (Setup_Preparar2027) ---
  [PASS] 18a 1ª execução: não recusada
  [PASS] 18b colunas Preço NF Caixa, Preço NF Unitário e CBS/IBS criadas
@@ -1986,7 +1986,7 @@ EXECUÇÃO CONCLUÍDA (SPEC-015 / camada pura): 482 asserções | Aprovadas: 482
  [PASS] 18o cfg_RegimeModelo = LEGADO: conversão recusada
  [PASS] 18p a recusa não alterou nenhuma coluna
  [PASS] 18q a mensagem cita o regime encontrado
- [TEMPO] 07 setup: 34,39 s
+ [TEMPO] 07 setup: 0,16 s
  [PASS] Tabela CfPcfic do arquivo de volta ao nome original
 ==========================================================
 EXECUÇÃO CONCLUÍDA (SPEC-015 / integração): 206 asserções | Aprovadas: 206 | Falhas: 0
@@ -1994,17 +1994,17 @@ EXECUÇÃO CONCLUÍDA (SPEC-015 / integração): 206 asserções | Aprovadas: 20
 
 ==========================================================
 RESUMO RunAllTests (DEMONSTRATIVO27)
- OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,18s
- OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,60s
- OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,37s
+ OK      spec-003 Test_AppExecution_SafeZone - Restauracao do estado do Application | 0,08s
+ OK      spec-009 RunCostPackageContractTests - Pacote de custos: contratos | 0,39s
+ OK      spec-009 RunCostPackageIntegrationTests - Pacote de custos: integracao (base sintetica) | 0,15s
  OK      spec-010 RunPriceTablePureContractTests - Tabela de precos: contratos puros | 0,10s
- OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,75s
- OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 1,28s
- OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 1,53s
- OK      spec-011 RunPriceTableAdapterContractTests - Precificacao salva: adapter e contratos publicos (lote 3) | 8,40s
- OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,06s
- OK      spec-015 RunPricing2027ContractTests - Motor de 2027: camada pura (Criterios 1 a 12) | 1,41s
- OK      spec-015 RunPricing2027IntegrationTests - Motor de 2027: integracao no Excel (Criterios 13 a 18) | 36,17s
+ OK      spec-010 RunPriceTableUiContractTests - Tabela de precos: identificacao, caixa e formularios | 0,65s
+ OK      spec-011 RunPriceTableCsvContractTests - Precificacao salva: formato .csv (lote 1) | 0,85s
+ OK      spec-011 RunPriceTableCatalogContractTests - Precificacao salva: ADO e catalogo (lote 2) | 1,50s
+ OK      spec-011 RunPriceTableAdapterContractTests - Precificacao salva: adapter e contratos publicos (lote 3) | 7,51s
+ OK      spec-008 RunPdfCoreContractTests - Nucleo de PDF: contratos | 0,08s
+ OK      spec-015 RunPricing2027ContractTests - Motor de 2027: camada pura (Criterios 1 a 12) | 1,36s
+ OK      spec-015 RunPricing2027IntegrationTests - Motor de 2027: integracao no Excel (Criterios 13 a 18) | 1,77s
 ----------------------------------------------------------
  OK: 11 | Falhas: 0 | Ausentes: 0 | Fora deste arquivo: 4
  Linhas [SKIP] / [WARN] acima indicam testes que rodaram sem base; confira antes de dar a spec por testada.
