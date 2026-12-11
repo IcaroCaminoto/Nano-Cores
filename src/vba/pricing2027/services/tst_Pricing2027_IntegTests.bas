@@ -54,6 +54,8 @@ Private Const C_PNC As Long = 18
 Private Const C_PNU As Long = 19
 Private Const N_COLS As Long = 19
 
+Private m_T0 As Double              ' inicio do bloco medido por Marca
+
 Private m_Total As Long
 Private m_Passou As Long
 Private m_Falhou As Long
@@ -149,10 +151,12 @@ Public Sub RunPricing2027IntegrationTests()
     Dim conn As Object
 
     Zerar
+    m_T0 = Timer
     TstLog "--- INTEGRA" & ChrW(199) & ChrW(195) & "O (SPEC-015 / motor de 2027 no Excel) ---"
 
     On Error GoTo Falha
     CapturarEstado
+    Application.Calculation = xlCalculationManual     ' o arquivo real pode ter muitas formulas: nada recalcula a cada escrita
     LimparRestos
     m_PodeCriarAbas = Not ThisWorkbook.ProtectStructure
     If Not m_PodeCriarAbas Then
@@ -179,16 +183,25 @@ Public Sub RunPricing2027IntegrationTests()
     m_Ws.Name = PREFIXO_ABA & "1"
     AfastarTabelasVerdadeiras
 
+    Marca "preparo (aba e tabelas)"
     If temBase Then
         Test_01_Motor
+        Marca "01 motor"
         Test_02_IdaEVolta
+        Marca "02 ida e volta"
         Test_03_Heranca
+        Marca "03 heranca"
         Test_04_Cache
+        Marca "04 cache"
         Test_05_Desempenho
+        Marca "05 desempenho"
         Test_06_Restauracao
+        Marca "06 restauracao"
         Test_08_PortaPublica
+        Marca "08 porta publica"
     End If
     Test_07_Setup
+    Marca "07 setup"
 
 Fim:
     On Error Resume Next
@@ -692,7 +705,8 @@ Private Sub Test_06_Restauracao()
 
         Application.ScreenUpdating = True
         Application.EnableEvents = True
-        Application.Calculation = xlCalculationAutomatic
+        ' o 1o caso parte do calculo automatico; os demais, do manual (evita recalcular o arquivo inteiro 8 vezes)
+        If i = LBound(casos) Then Application.Calculation = xlCalculationAutomatic Else Application.Calculation = xlCalculationManual
         se = Application.ScreenUpdating: ev = Application.EnableEvents: calc = Application.Calculation: cur = Application.Cursor
 
         Pricing_RecalcularTabela MODO_MARGEM_BRUTA
@@ -715,6 +729,7 @@ Private Sub Test_06_Restauracao()
     Pricing_RecalcularTabela MODO_MARGEM_BRUTA
     Verificar Assinatura(lo) = antes And Pricing2027_QtdAvisos() = 1, "17 UF vazia: avisa e n" & ChrW(227) & "o toca a tabela"
     Pricing2027_AmbienteTeste Nothing
+    Application.Calculation = xlCalculationManual
 End Sub
 
 ' ==============================================================================
@@ -1043,6 +1058,12 @@ Private Function AcharTabela(ByVal nome As String) As ListObject
         Next lo
     Next ws
 End Function
+
+' Registra o tempo gasto desde a ultima marca ([TEMPO]); iniciar = True so reinicia o relogio.
+Private Sub Marca(ByVal rotulo As String, Optional ByVal registrar As Boolean = False)
+    TstLog " [TEMPO] " & rotulo & ": " & Format$(Decorrido(m_T0), "0.00") & " s"
+    m_T0 = Timer
+End Sub
 
 Private Function Decorrido(ByVal t0 As Double) As Double
     Decorrido = Timer - t0

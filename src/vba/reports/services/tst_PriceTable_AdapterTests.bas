@@ -1033,7 +1033,10 @@ Private Sub Test_10_TabelaReal()
     base = CaminhoTemp("base_real.xlsx")
     If m_TemAce Then Catalogo_CriarBase base
     Set amb = NovoAmbiente(pasta, "1002 - PR - TABELA REAL - REV1.xlsm", base)
-    PriceTable_PersistenciaAmbienteTeste amb        ' sem tabela sintética: o adapter usa a CfPcfic deste arquivo
+    ' Sem tabela sintética e sem o regime forçado: o adapter usa a CfPcfic e o regime reais deste arquivo
+    ' (2026: layout 1; 2027: layout 2, com as colunas que o Setup_Preparar2027 criou).
+    amb.Remove "regime"
+    PriceTable_PersistenciaAmbienteTeste amb
 
     On Error Resume Next
     caminho = CStr(Rodar("PriceTable_SalvarInstantaneo", "TABELA REAL", "1002", "CIF"))
