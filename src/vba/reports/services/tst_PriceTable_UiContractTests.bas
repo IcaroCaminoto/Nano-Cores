@@ -16,11 +16,14 @@ Attribute VB_Name = "tst_PriceTable_UiContractTests"
 '         * Critérios 12 e 13 (abertura: cópia para outra pasta e nova
 '           revisão silenciosa, por PriceTable_AoAbrirDemonstrativo);
 '         * Critérios 15, 16, 17 e 18 (formulários, sem Show);
-'         * Critério 19 (PriceTable_DefinirIdentificacao) e estado do RF-03.
+'         * Critério 19 (PriceTable_DefinirIdentificacao) e estado do RF-03;
+'         * Critério 20 (Step 8): bloqueio do "Salvar como", nome da próxima
+'           revisão e Nova revisão de ponta a ponta em cópias numa pasta
+'           tmp_test_novarevisao ao lado do arquivo.
 '       Guarda e devolve os nomes cfg_*, a caixa e a coluna A.
 '     Ainda sem teste automático: Critérios 1, 6, 10 e 11 (manuais, ver o
-'     Guia de Testes; o 11 precisa de um .csv salvo deste demonstrativo) e
-'     20 (Step 8).
+'     Guia de Testes; o 11 precisa de um .csv salvo deste demonstrativo) e o
+'     menu "Salvar como" de verdade (Critério 20, manual).
 ' Execução: Editor VBA > Janela Imediata (Ctrl+G) >
 '             RunPriceTablePureContractTests
 '             RunPriceTableUiContractTests
@@ -593,14 +596,15 @@ Private Sub Test_10_OrdenarPorDataDesc()
 End Sub
 
 ' ==============================================================================
-' Ponto de entrada: interface (Steps 2 a 5 e parte dos Steps 6 e 7)
+' Ponto de entrada: interface (Steps 2 a 8)
 ' Roda no demonstrativo: precisa da CfPcfic, do mod_PriceTable_UiAdapter e dos
 ' formulários frmSalvarPrecificacao e frmSelecionarPrecificacao.
 '   - Critério 2 (geometria), 3 (formatação), 4 (ocultar a coluna A),
 '     5 (sem duplicar), 7 (integração ausente), 8 (performance),
 '     12 e 13 (abertura do demonstrativo),
 '     15 e 16 (formulário), 17 (cotação), 18 (campos da geração),
-'     19 (DefinirIdentificacao) e o estado do RF-03.
+'     19 (DefinirIdentificacao), o estado do RF-03 e 20 (Salvar como e
+'     Nova revisão).
 '   - Os formulários são carregados sem Show: o teste muda os controles e
 '     "clica" nos botões com CommandButton.Value = True.
 '   - Os nomes cfg_*, a caixa e a coluna A são guardados antes e devolvidos no
@@ -639,6 +643,9 @@ Public Sub RunPriceTableUiContractTests()
     UiTest_20_Performance
     UiTest_21_AoAbrirDemonstrativo
     UiTest_22_BarraDeStatus
+    UiTest_23_BloqueioSalvarComo
+    UiTest_24_PlanejarNovaRevisao
+    UiTest_25_NovaRevisaoPontaAPonta
 
     On Error GoTo 0
     Call RestaurarIdentificacao
@@ -1199,6 +1206,203 @@ Private Sub UiTest_22_BarraDeStatus()
     Else
         Application.StatusBar = CStr(antes)
     End If
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 23: bloqueio do "Salvar como" (Critério 20, RF-19)
+'   O evento Workbook_BeforeSave só chama PriceTable_AntesDeSalvar; o menu
+'   "Salvar como" de verdade fica no roteiro manual.
+' ------------------------------------------------------------------------------
+Private Sub UiTest_23_BloqueioSalvarComo()
+    Dim cancelar As Boolean
+
+    PriceTable_DefinirModoTeste True
+    cancelar = False
+    PriceTable_AntesDeSalvar True, cancelar
+    Verificar cancelar, "23a Salvar como (SaveAsUI = True) cancelado"
+    Verificar InStr(1, PriceTable_UltimaMensagem(), "use o Nano Cores Engine", vbTextCompare) > 0 And _
+              InStr(1, PriceTable_UltimaMensagem(), "Nova revis" & ChrW(227) & "o", vbTextCompare) > 0, _
+              "23b aviso do RF-19"
+
+    PriceTable_DefinirModoTeste True
+    cancelar = False
+    PriceTable_AntesDeSalvar False, cancelar
+    Verificar Not cancelar, "23c Ctrl+S (SaveAsUI = False) continua livre"
+    VerificarIgual PriceTable_UltimaMensagem(), vbNullString, "23d Ctrl+S sem aviso"
+
+    cancelar = True
+    PriceTable_AntesDeSalvar False, cancelar
+    Verificar cancelar, "23e Cancel ja ligado por outra rotina e mantido"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 24: nome da próxima revisão (Critério 20, parte sem disco)
+' ------------------------------------------------------------------------------
+Private Sub UiTest_24_PlanejarNovaRevisao()
+    Dim nomes As Collection
+    Dim novo As String
+    Dim base As String
+
+    base = "1002 - PR - " & T_DemaisRegioesMai() & " - REV"
+    Set nomes = New Collection
+    nomes.Add base & "1.xlsm"
+    nomes.Add base & "2.xlsm"
+    nomes.Add base & "10.xlsm"
+    nomes.Add "Outro arquivo.xlsm"
+
+    VerificarIgual PriceTable_PlanejarNovaRevisao(base & "2.xlsm", nomes, novo), NR_OK, "24a REV2 numa pasta com REV1, REV2 e REV10: ok"
+    VerificarIgual novo, base & "11.xlsm", "24b proxima revisao = REV11"
+
+    VerificarIgual PriceTable_PlanejarNovaRevisao(base & "2.xlsm", New Collection, novo), NR_OK, "24c lista vazia: ok"
+    VerificarIgual novo, base & "3.xlsm", "24d o proprio arquivo conta: REV3"
+
+    VerificarIgual PriceTable_PlanejarNovaRevisao("Demonstrativo de precificacao.xlsm", nomes, novo), NR_FORA_DO_PADRAO, _
+                   "24e arquivo fora do padrao"
+    VerificarIgual novo, vbNullString, "24f fora do padrao: nenhum nome"
+    VerificarIgual PriceTable_PlanejarNovaRevisao("1002 - PR - X.xlsm", nomes, novo), NR_FORA_DO_PADRAO, _
+                   "24g sem o bloco REVn: fora do padrao"
+End Sub
+
+' ------------------------------------------------------------------------------
+' Teste 25: Nova revisão de ponta a ponta (Critério 20, RF-19 e RF-17)
+'   Numa pasta tmp_test_novarevisao ao lado deste arquivo: uma cópia deste
+'   demonstrativo salva como "1002 - PR - TESTE NR - REV2.xlsm", identificada
+'   na própria pasta, e arquivos vazios REV1 e REV10. A cópia é aberta (sem
+'   eventos) e PriceTable_NovaRevisao roda DENTRO dela (Application.Run
+'   qualificado), em modo de teste. Depois, uma cópia fora do padrão. Tudo é
+'   fechado sem salvar e a pasta é apagada no fim, inclusive em erro.
+'   Este arquivo não é salvo nem renomeado.
+' ------------------------------------------------------------------------------
+Private Sub UiTest_25_NovaRevisaoPontaAPonta()
+    Dim sep As String
+    Dim pasta As String
+    Dim prefixo As String
+    Dim caminhoRev2 As String
+    Dim caminhoRev11 As String
+    Dim caminhoSolto As String
+    Dim wb As Workbook
+    Dim qual As String
+    Dim msg As String
+    Dim eventos As Boolean
+    Dim seguranca As Long
+    Dim antes As Long
+    Dim errNum As Long, errDesc As String, errSrc As String
+
+    If Len(ThisWorkbook.Path) = 0 Or LCase$(Left$(ThisWorkbook.Path, 4)) = "http" Then
+        TstLog " [SKIP] 25 arquivo nunca salvo ou na nuvem: sem pasta para as copias"
+        Exit Sub
+    End If
+
+    sep = Application.PathSeparator
+    pasta = ThisWorkbook.Path & sep & "tmp_test_novarevisao"
+    prefixo = "1002 - PR - TESTE NR - REV"
+    caminhoRev2 = pasta & sep & prefixo & "2.xlsm"
+    caminhoRev11 = pasta & sep & prefixo & "11.xlsm"
+    caminhoSolto = pasta & sep & "Demonstrativo teste NR.xlsm"
+
+    eventos = Application.EnableEvents
+    seguranca = Application.AutomationSecurity
+    On Error GoTo Falha
+
+    Call ApagarPastaNovaRevisao(pasta)
+    MkDir pasta
+    Call CriarArquivoVazio(pasta & sep & prefixo & "1.xlsm")
+    Call CriarArquivoVazio(pasta & sep & prefixo & "10.xlsm")
+
+    ' Cópia identificada na própria pasta (RF-17 vale para o arquivo novo)
+    Call PriceTable_DefinirIdentificacao("TESTE NR", "1002", "CIF")
+    GravarCfg NOME_CFG_ORIGEM, caminhoRev2
+    ThisWorkbook.SaveCopyAs caminhoRev2
+    ThisWorkbook.SaveCopyAs caminhoSolto
+
+    ' --- Arquivo no padrão: cria a REV11 ---
+    Application.EnableEvents = False
+    Application.AutomationSecurity = 1                       ' msoAutomationSecurityLow: macros da cópia ligadas
+    Set wb = Workbooks.Open(Filename:=caminhoRev2, UpdateLinks:=0)
+    qual = "'" & Replace(wb.Name, "'", "''") & "'!"
+    Application.Run qual & "PriceTable_DefinirModoTeste", True
+    Application.Run qual & "PriceTable_NovaRevisao"
+
+    VerificarIgual wb.Name, prefixo & "11.xlsm", "25a copia agora e a REV11 (REV1, REV2 e REV10 na pasta)"
+    Verificar Util_ArquivoExiste(caminhoRev11), "25b REV11 gravada na mesma pasta"
+    Verificar Util_ArquivoExiste(caminhoRev2), "25c REV2 continua na pasta"
+    qual = "'" & Replace(wb.Name, "'", "''") & "'!"
+    msg = CStr(Application.Run(qual & "PriceTable_UltimaMensagem"))
+    Verificar InStr(1, msg, prefixo & "11.xlsm", vbTextCompare) > 0, "25d mensagem de revisao criada"
+    VerificarIgual Application.Run(qual & "PriceTable_EstadoIdentificacao"), ID_IDENTIFICADA, _
+                   "25e REV11 identificada sem formulario (RF-17)"
+    VerificarIgual wb.Names(NOME_CFG_ORIGEM).RefersTo, "=""" & Replace(caminhoRev11, """", """""") & """", _
+                   "25f origem aponta para a REV11"
+    Verificar wb.Saved, "25g REV11 gravada ja identificada (nada pendente)"
+    wb.Close SaveChanges:=False
+    Set wb = Nothing
+
+    ' --- Arquivo fora do padrão: avisa e não cria nada ---
+    antes = ContarXlsm(pasta)
+    Set wb = Workbooks.Open(Filename:=caminhoSolto, UpdateLinks:=0)
+    qual = "'" & Replace(wb.Name, "'", "''") & "'!"
+    Application.Run qual & "PriceTable_DefinirModoTeste", True
+    Application.Run qual & "PriceTable_NovaRevisao"
+    msg = CStr(Application.Run(qual & "PriceTable_UltimaMensagem"))
+    Verificar InStr(1, msg, "n" & ChrW(227) & "o segue o padr" & ChrW(227) & "o", vbTextCompare) > 0, _
+              "25h fora do padrao: aviso do RF-19"
+    VerificarIgual ContarXlsm(pasta), antes, "25i fora do padrao: nenhum arquivo criado"
+    VerificarIgual wb.Name, "Demonstrativo teste NR.xlsm", "25j fora do padrao: arquivo nao renomeado"
+    wb.Close SaveChanges:=False
+    Set wb = Nothing
+
+    Application.AutomationSecurity = seguranca
+    Application.EnableEvents = eventos
+    Call ApagarPastaNovaRevisao(pasta)
+    Verificar Len(Dir$(pasta, vbDirectory)) = 0, "25k pasta temporaria apagada"
+    Exit Sub
+
+Falha:
+    errNum = Err.Number: errDesc = Err.Description: errSrc = Err.Source
+    On Error Resume Next
+    If Not wb Is Nothing Then wb.Close SaveChanges:=False
+    Application.AutomationSecurity = seguranca
+    Application.EnableEvents = eventos
+    Call ApagarPastaNovaRevisao(pasta)
+    On Error GoTo 0
+    Err.Raise errNum, errSrc, errDesc
+End Sub
+
+' Arquivo de 0 bytes (só o nome importa para a lista da pasta).
+Private Sub CriarArquivoVazio(ByVal caminho As String)
+    Dim f As Integer
+    f = FreeFile
+    Open caminho For Output As #f
+    Close #f
+End Sub
+
+Private Function ContarXlsm(ByVal pasta As String) As Long
+    Dim nomeArq As String
+    nomeArq = Dir$(pasta & Application.PathSeparator & "*.xlsm")
+    Do While Len(nomeArq) > 0
+        ContarXlsm = ContarXlsm + 1
+        nomeArq = Dir$()
+    Loop
+End Function
+
+' Apaga os arquivos e a pasta tmp_test_novarevisao. Nunca gera erro.
+Private Sub ApagarPastaNovaRevisao(ByVal pasta As String)
+    Dim nomeArq As String
+    Dim nomes As New Collection
+    Dim item As Variant
+
+    On Error Resume Next
+    If Len(Dir$(pasta, vbDirectory)) = 0 Then Exit Sub
+    nomeArq = Dir$(pasta & Application.PathSeparator & "*.*")
+    Do While Len(nomeArq) > 0
+        nomes.Add nomeArq
+        nomeArq = Dir$()
+    Loop
+    For Each item In nomes
+        Kill pasta & Application.PathSeparator & CStr(item)
+    Next item
+    RmDir pasta
+    On Error GoTo 0
 End Sub
 
 ' ------------------------------------------------------------------------------

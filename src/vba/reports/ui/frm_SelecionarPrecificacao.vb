@@ -252,7 +252,7 @@ Private Sub AtualizarBotaoGerar()
     Dim d As Date
     Dim dataOk As Boolean
 
-    dataOk = TentarDataDMA(txtDataPublicacao.Text, d)
+    dataOk = DataDigitadaValida(txtDataPublicacao.Text, d)
     lblDataInvalida.Visible = Not dataOk
     btnGerar.Enabled = dataOk And lstPrecificacoes.ListIndex >= 0
 End Sub
@@ -271,7 +271,7 @@ Private Sub Gerar()
     Dim condicao As String
 
     If lstPrecificacoes.ListIndex < 0 Then Exit Sub
-    If Not TentarDataDMA(txtDataPublicacao.Text, d) Then Exit Sub
+    If Not DataDigitadaValida(txtDataPublicacao.Text, d) Then Exit Sub
 
     ' Sem quebras de linha; vazio volta a "30 dias" (RF-11)
     condicao = Replace(Replace(txtCondicaoPagamento.Text, vbCr, " "), vbLf, " ")
@@ -333,31 +333,14 @@ Private Function DataTexto(ByVal d As Date) As String
 End Function
 
 ' ==============================================================================
-' Função Privada: TentarDataDMA
-' Finalidade: Ler "dd/mm/aaaa" (dia e mês com 1 ou 2 dígitos, ano com 4) por
-'             DateSerial, recusando datas que não existem (31/02, 29/02 fora de
-'             ano bissexto). Substitui Util_TentarData (spec-015, mod_DataUtils)
-'             enquanto ela não existir; não depende da localidade do Windows,
-'             ao contrário de IsDate/CDate.
+' Função Privada: DataDigitadaValida
+' Finalidade: Ler a data digitada (dd/mm/aaaa) com Util_TentarData (spec-015,
+'             mod_DataUtils, RF-11), que recusa datas que não existem (31/02) e
+'             não depende da localidade do Windows. Exige a barra: o campo só
+'             aceita dígitos e barras, e um texto só de dígitos seria lido pelo
+'             Util_TentarData como número de série do Excel.
 ' ==============================================================================
-Private Function TentarDataDMA(ByVal textoData As String, ByRef outData As Date) As Boolean
-    Dim partes() As String
-    Dim dia As Long, mes As Long, ano As Long
-    Dim d As Date
-
-    partes = Split(Trim$(textoData), "/")
-    If UBound(partes) <> 2 Then Exit Function
-    If Len(partes(0)) < 1 Or Len(partes(0)) > 2 Then Exit Function
-    If Len(partes(1)) < 1 Or Len(partes(1)) > 2 Then Exit Function
-    If Len(partes(2)) <> 4 Then Exit Function
-    If (partes(0) & partes(1) & partes(2)) Like "*[!0-9]*" Then Exit Function
-
-    dia = CLng(partes(0)): mes = CLng(partes(1)): ano = CLng(partes(2))
-    If ano < 1900 Or mes < 1 Or mes > 12 Or dia < 1 Or dia > 31 Then Exit Function
-
-    d = DateSerial(ano, mes, dia)
-    If Day(d) <> dia Or Month(d) <> mes Or Year(d) <> ano Then Exit Function
-
-    outData = d
-    TentarDataDMA = True
+Private Function DataDigitadaValida(ByVal textoData As String, ByRef outData As Date) As Boolean
+    If InStr(1, textoData, "/") = 0 Then Exit Function
+    DataDigitadaValida = Util_TentarData(textoData, outData)
 End Function

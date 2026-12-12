@@ -18,8 +18,10 @@ Attribute VB_Name = "mod_PriceTable_UiAdapter"
 '                                       temporizador da barra de status)
 '   - PriceTable_DefinirIdentificacao : gravação sem formulário (Engine, RF-18)
 '   - PriceTable_Obter*               : leitura dos nomes definidos cfg_*
-' Fora deste lote (spec-010, Step 8): PriceTable_NovaRevisao e
-'   PriceTable_AntesDeSalvar (RF-19).
+'   - PriceTable_AntesDeSalvar        : Workbook_BeforeSave, bloqueio do
+'                                       "Salvar como" (RF-19)
+'   - PriceTable_NovaRevisao          : botão Nova revisão (RF-19), com as
+'                                       regras de nome da spec-012 (Module 1)
 ' Integrações: a spec-011 (salvar, listar, recuperar) é chamada diretamente,
 '   porque os módulos dela vão no mesmo projeto e um erro levantado dentro de
 '   uma macro chamada por Application.Run não volta para quem chamou. A
@@ -30,6 +32,8 @@ Attribute VB_Name = "mod_PriceTable_UiAdapter"
 '   mod_PricingSchema (ABA_PARAMETROS, CELULA_UF), clsListState (localiza a
 '   aba da CfPcfic), formulários frmSalvarPrecificacao e
 '   frmSelecionarPrecificacao (abertos por nome, late binding).
+'   mod_Engine_NomenclaturaService (spec-012, Module 1: nomes das revisões),
+'   mod_DataUtils (Util_Texto, Util_ArquivoExiste).
 ' Faixa de erros: 1200-1249 (spec-010).
 ' Encoding: strings funcionais em ASCII; acentos via ChrW (encoding-rules).
 ' ==============================================================================
@@ -57,6 +61,11 @@ Public Const ID_AUSENTE As Long = 0
 Public Const ID_IDENTIFICADA As Long = 1
 Public Const ID_HERDADA As Long = 2
 
+' ---- Nova revisão (RF-19): retorno de PriceTable_PlanejarNovaRevisao ----------
+Public Const NR_OK As Long = 0
+Public Const NR_FORA_DO_PADRAO As Long = 1
+Public Const NR_JA_EXISTE As Long = 2
+
 ' ---- Erros (faixa 1200-1249) -------------------------------------------------
 Public Const ERR_ESTRUTURA_PROTEGIDA As Long = vbObjectError + 1201
 Public Const ERR_ABA_PRECIFICACAO As Long = vbObjectError + 1202
@@ -65,6 +74,10 @@ Public Const ERR_ABA_PRECIFICACAO As Long = vbObjectError + 1202
 Private Const RUN_GERAR As String = "PriceTable_GerarTabela"
 Private Const SPEC_PDF As String = "spec-008"
 Private Const ERR_RUN_FALHOU As Long = 1004                ' Application.Run: macro inexistente
+
+' ---- Nova revisão (RF-19) --------------------------------------------------------
+Private Const FORMATO_XLSM As Long = 52                    ' xlOpenXMLWorkbookMacroEnabled
+Private Const FILTRO_XLSM As String = "*.xlsm"
 
 ' ---- Formulários (abertos por nome) --------------------------------------------
 Private Const FORM_SALVAR As String = "frmSalvarPrecificacao"
@@ -78,7 +91,7 @@ Private Const TAMANHO_FONTE_CAIXA As Single = 14
 Private Const AREA_CAIXA As String = "A1:A8"
 
 ' ---- Estado de módulo ----------------------------------------------------------
-Private mPermitirSalvarComo As Boolean          ' RF-19 (Step 8; reservado)
+Private mPermitirSalvarComo As Boolean          ' RF-19: libera o SaveAs da Nova revisão
 Private m_ModoTeste As Boolean                  ' testes: sem MsgBox
 Private m_UltimaMensagem As String              ' testes: última mensagem
 Private m_IntegracaoOk As Boolean               ' resultado da última integração
@@ -503,6 +516,150 @@ Public Sub PriceTable_LimparBarraDeStatus()
 End Sub
 
 ' ==============================================================================
+' Procedimento: PriceTable_AntesDeSalvar (RF-19, Output Contract 03C)
+' Finalidade: Chamado por Workbook_BeforeSave. Cancela o "Salvar como" do Excel
+'             (SaveAsUI = True) com o aviso do RF-19, a não ser durante a Nova
+'             revisão (mPermitirSalvarComo). O Ctrl+S comum (SaveAsUI = False)
+'             continua livre. Arquivo somente leitura também cai no aviso.
+' ==============================================================================
+Public Sub PriceTable_AntesDeSalvar(ByVal SaveAsUI As Boolean, ByRef Cancel As Boolean)
+    If Not SaveAsUI Then Exit Sub
+    If mPermitirSalvarComo Then Exit Sub
+
+    Cancel = True
+    Mostrar "Para criar outra tabela, use o Nano Cores Engine. Para criar a pr" & ChrW(243) & "xima revis" & ChrW(227) & _
+            "o desta tabela, use o bot" & ChrW(227) & "o Nova revis" & ChrW(227) & "o.", vbExclamation
+End Sub
+
+' ==============================================================================
+' Procedimento: PriceTable_NovaRevisao (RF-19)
+' Finalidade: Macro do botão Nova revisão. Cria a próxima revisão do
+'             demonstrativo na mesma pasta:
+'   1. confere o padrão "NÚMERO - UF - NOME - REVn" do arquivo atual (fora dele,
+'      avisa e não cria nada);
+'   2. salva o arquivo atual;
+'   3. lista os .xlsm da pasta e calcula o nome novo com Engine_ProximaRevisao e
+'      Engine_NomeArquivoDemonstrativo (spec-012, Module 1, Integration
+'      Contract 06); nome já existente: avisa e não sobrescreve;
+'   4. liga mPermitirSalvarComo, faz SaveAs na mesma pasta e desliga a flag no
+'      FinallyBlock, inclusive em erro;
+'   5. aplica no arquivo novo o RF-17 (origem e caixa com a nova revisão, como
+'      PriceTable_AoAbrirDemonstrativo faria ao reabri-lo) e salva de novo, para
+'      a revisão nova já ficar gravada identificada.
+' Erros são mostrados com Err.Description e nunca propagam.
+' ==============================================================================
+Public Sub PriceTable_NovaRevisao()
+    Dim estadoExcel As Variant
+    Dim sep As String
+    Dim pasta As String
+    Dim nomes As Collection
+    Dim novoNome As String
+    Dim novoCaminho As String
+    Dim resultado As Long
+    Dim errNum As Long, errDesc As String
+
+    sep = Application.PathSeparator
+    pasta = ThisWorkbook.Path
+
+    ' 1. Padrão do nome atual (arquivo nunca salvo também cai aqui)
+    If Len(pasta) = 0 Then
+        resultado = NR_FORA_DO_PADRAO
+    Else
+        resultado = PriceTable_PlanejarNovaRevisao(ThisWorkbook.Name, Nothing, novoNome)
+    End If
+    If resultado = NR_FORA_DO_PADRAO Then
+        Mostrar "Este arquivo n" & ChrW(227) & "o segue o padr" & ChrW(227) & "o de nome das revis" & ChrW(245) & _
+                "es. Crie a pr" & ChrW(243) & "xima revis" & ChrW(227) & "o pelo Nano Cores Engine.", vbExclamation
+        Exit Sub
+    End If
+
+    estadoExcel = CapturarEstadoExcel()
+    On Error GoTo Falha
+
+    ' 2. Salva o arquivo atual (SaveAsUI = False: não passa pelo bloqueio)
+    ThisWorkbook.Save
+
+    ' 3. Nome da próxima revisão a partir dos .xlsm da pasta
+    Set nomes = ArquivosXlsmDaPasta(pasta, sep)
+    resultado = PriceTable_PlanejarNovaRevisao(ThisWorkbook.Name, nomes, novoNome)
+    novoCaminho = pasta & sep & novoNome
+    If resultado = NR_JA_EXISTE Or Util_ArquivoExiste(novoCaminho) Then
+        Mostrar "J" & ChrW(225) & " existe um arquivo com o nome da pr" & ChrW(243) & "xima revis" & ChrW(227) & "o:" & _
+                vbCrLf & novoNome & vbCrLf & vbCrLf & "Nada foi criado.", vbExclamation
+        GoTo Finally
+    End If
+
+    ' 4. Salvar como, só com a flag ligada
+    Application.ScreenUpdating = False
+    mPermitirSalvarComo = True
+    ThisWorkbook.SaveAs Filename:=novoCaminho, FileFormat:=FORMATO_XLSM
+    mPermitirSalvarComo = False
+
+    ' 5. RF-17 no arquivo novo (origem e caixa com a nova revisão) e grava
+    Call PriceTable_AoAbrirDemonstrativo
+    ThisWorkbook.Save
+
+    Mostrar "Revis" & ChrW(227) & "o criada: " & ThisWorkbook.Name, vbInformation
+
+Finally:
+    mPermitirSalvarComo = False
+    Call RestaurarEstadoExcel(estadoExcel)
+    Exit Sub
+
+Falha:
+    errNum = Err.Number: errDesc = Err.Description
+    mPermitirSalvarComo = False
+    Call RestaurarEstadoExcel(estadoExcel)
+    Mostrar "N" & ChrW(227) & "o foi poss" & ChrW(237) & "vel criar a nova revis" & ChrW(227) & "o." & vbCrLf & vbCrLf & _
+            "Erro " & ErroLegivel(errNum) & ": " & errDesc, vbCritical
+End Sub
+
+' ==============================================================================
+' Função: PriceTable_PlanejarNovaRevisao (acréscimo ao Module 2: parte sem
+'         disco da Nova revisão, exposta para os testes do Critério 20)
+' Finalidade: Calcular o nome da próxima revisão a partir do nome do arquivo
+'             atual e dos nomes dos arquivos da pasta (RF-19), com as regras da
+'             spec-012 (Module 1).
+' Parâmetros: nomeArquivoAtual - só o nome do arquivo (ThisWorkbook.Name);
+'             nomesNaPasta     - Collection de nomes de arquivo da pasta
+'                                (Nothing equivale a vazia).
+' Retorno: NR_OK (outNovoNome preenchido), NR_FORA_DO_PADRAO (arquivo atual fora
+'          de "NÚMERO - UF - NOME - REVn") ou NR_JA_EXISTE (o nome calculado
+'          já está na lista).
+' ==============================================================================
+Public Function PriceTable_PlanejarNovaRevisao(ByVal nomeArquivoAtual As String, ByVal nomesNaPasta As Collection, _
+                                               ByRef outNovoNome As String) As Long
+    Dim numero As String, uf As String, nome As String
+    Dim revisao As Long
+    Dim proxima As Long
+    Dim item As Variant
+
+    outNovoNome = vbNullString
+    If Not Engine_DecomporNomeDemonstrativo(nomeArquivoAtual, numero, uf, nome, revisao) Then
+        PriceTable_PlanejarNovaRevisao = NR_FORA_DO_PADRAO
+        Exit Function
+    End If
+
+    ' O próprio arquivo atual entra na conta, mesmo que a lista não o traga
+    proxima = Engine_ProximaRevisao(nomesNaPasta, numero)
+    If proxima <= revisao Then proxima = revisao + 1
+    outNovoNome = Engine_NomeArquivoDemonstrativo(numero, uf, nome, proxima)
+
+    If Not nomesNaPasta Is Nothing Then
+        For Each item In nomesNaPasta
+            If Not IsObject(item) Then
+                If StrComp(CStr(item), outNovoNome, vbTextCompare) = 0 Then
+                    PriceTable_PlanejarNovaRevisao = NR_JA_EXISTE
+                    Exit Function
+                End If
+            End If
+        Next item
+    End If
+
+    PriceTable_PlanejarNovaRevisao = NR_OK
+End Function
+
+' ==============================================================================
 ' Leitura dos nomes definidos (Input Contract 01). Nunca geram erro.
 ' ==============================================================================
 Public Function PriceTable_ObterNomeTabela() As String
@@ -910,6 +1067,19 @@ End Function
 ' Número com ponto decimal, independente da localidade ("5.15").
 Private Function NumeroInvariante(ByVal valor As Double) As String
     NumeroInvariante = Trim$(Str$(valor))
+End Function
+
+' Nomes (sem o caminho) dos arquivos .xlsm da pasta, para a Nova revisão.
+Private Function ArquivosXlsmDaPasta(ByVal pasta As String, ByVal sep As String) As Collection
+    Dim nomes As New Collection
+    Dim nomeArq As String
+
+    nomeArq = Dir$(pasta & sep & FILTRO_XLSM)
+    Do While Len(nomeArq) > 0
+        nomes.Add nomeArq
+        nomeArq = Dir$()
+    Loop
+    Set ArquivosXlsmDaPasta = nomes
 End Function
 
 ' Só o nome do arquivo de um caminho completo.

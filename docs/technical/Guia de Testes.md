@@ -137,7 +137,8 @@ Se houver falha ou ausência, o `RunAllTests` levanta um erro no fim, para não 
 | Demonstrativo | `RunCostPackageContractTests` | 009 |
 | Demonstrativo | `RunCostPackageIntegrationTests` (aceita o caminho da base sintética como argumento) | 009 |
 | Ambos | `RunPriceTablePureContractTests` | 010 |
-| Demonstrativo | `RunPriceTableUiContractTests` (guarda e devolve a identificação e a caixa que já existirem; inclui a abertura do demonstrativo, testes 21 e 22, que exigem o arquivo salvo em pasta local) | 010 |
+| Demonstrativo | `RunPriceTableUiContractTests` (guarda e devolve a identificação e a caixa que já existirem; inclui a abertura do demonstrativo, testes 21 e 22, e a Nova revisão de ponta a ponta, teste 25, que exigem o arquivo salvo em pasta local; o teste 25 cria e apaga a pasta `tmp_test_novarevisao` ao lado do arquivo) | 010 |
+| Ambos | `RunEngineNomenclaturaContractTests` (regras puras de nome de pastas e arquivos, em memória) | 012 |
 | Demonstrativo | `RunPdfCoreContractTests` | 008 |
 | Demonstrativo | `RunPriceTableCsvContractTests` (formato do `.csv`: nomes, serialização, gravação e leitura; usa uma pasta temporária em `%TEMP%`, apagada no fim; os testes de disco exigem o Excel do Windows) | 011 |
 | Demonstrativo | `RunPriceTableCatalogContractTests` (catálogo central via ADO: cria as próprias bases em `%TEMP%` e testa também a `mock_Cerulean_DB_TabelasPrecos.xlsx`, se encontrada; aceita o caminho dela como argumento; exige o provedor ACE) | 011 |
@@ -650,6 +651,58 @@ Os testes comuns aos dois demonstrativos (specs 009, 010, 011 e 008) e os dois n
 - **Código da spec-011 para o layout 2 (feito em 2026-12-11, depois do erro 1102 ao salvar no 2027):** `mod_PriceTable_CsvService` (colunas `ipi`, `cbs_ibs`, `preco_nf_caixa`, `preco_nf_unitario`; posição 14 reservada) e `mod_PriceTable_PersistAdapter` (chama `Col_CBSIBS`, `Col_PrecoNFCaixa` e `Col_PrecoNFUnitario`; o gancho `colunas2027` agora tem 3 nomes) seguem o layout 2 da spec-011 v1.6.0. Os testes dos lotes 1 e 3 foram ajustados (exemplo do layout 2: `ipi` 0, `cbs_ibs` 0,087921). O teste 05ac do lote 3 passou a esperar 1102 só no arquivo de 2026; no de 2027 as funções existem e o salvamento tem de dar certo. **Ainda não rodado:** rode os dois arquivos de novo.
 - **Critério 16:** medido e registrado, mas não comparado automaticamente com o motor de 2026 (os dois motores não podem estar no mesmo arquivo).
 - **Critério 12 (busca no código-fonte):** feita à mão: nenhum arquivo de `src/vba/pricing2027/` usa as constantes de PIS e COFINS.
+
+---
+
+## spec-010, Steps 7 e 8, e spec-012, Step 1: roteiro de 2026-12-12
+
+**Step 7** já estava implementado e testado no lote A e no lote B (cotação do dólar, condição de pagamento, data de publicação e `PriceTable_DefinirIdentificacao`, Critérios 17 a 19). Nesta entrega só mudou o `frmSelecionarPrecificacao`: a data de publicação passa a ser lida pelo `Util_TentarData` (spec-015, `mod_DataUtils`), como pede o RF-11, no lugar do leitor local `TentarDataDMA`.
+
+**Step 8** (bloqueio de "Salvar como" e botão Nova revisão, RF-19) depende do Module 1 da spec-012, que foi implementado junto (**spec-012, Step 1**): `src/vba/engine/services/mod_Engine_NomenclaturaService.bas`, fonte única das regras de nome, importado no Engine **e** nos dois demonstrativos (`AMBOS` no `tools/vba_modulos.txt`).
+
+| Arquivo | O que mudou |
+|---|---|
+| `src/vba/engine/services/mod_Engine_NomenclaturaService.bas` | novo (spec-012, Module 1 inteiro) |
+| `src/vba/engine/services/tst_Engine_NomenclaturaTests.bas` | novo: `RunEngineNomenclaturaContractTests` (Critérios 12 e 5 da spec-012) |
+| `src/vba/reports/services/mod_PriceTable_UiAdapter.bas` | `PriceTable_AntesDeSalvar`, `PriceTable_NovaRevisao` e `PriceTable_PlanejarNovaRevisao` |
+| `src/vba/pricing/services/mod_PricingSetup.bas` | `Setup_CriarBotaoNovaRevisao`; a criação do botão virou um auxiliar comum aos dois botões |
+| `src/vba/pricing/services/workbook_BeforeSave.vb` | novo: snippet do `Workbook_BeforeSave` (colar à mão no `ThisWorkbook`) |
+| `src/vba/reports/ui/frm_SelecionarPrecificacao.vb` | data de publicação pelo `Util_TentarData` |
+| `src/vba/reports/services/tst_PriceTable_UiContractTests.bas` | testes 23 a 25 (Critério 20) |
+| `src/vba/shared/tests/tst_RunAll.bas` | linha nova `RunEngineNomenclaturaContractTests` (host `AMBOS`) |
+
+Escrito no macOS e conferido só por script (blocos balanceados, strings em ASCII, Windows-1252 com CRLF). **Nada foi compilado nem rodado no Excel.**
+
+**Instalar e rodar** (nos dois demonstrativos, 2026 e 2027; o script importa os dois módulos novos sozinho):
+
+1. Rode o `run_vba_tests.ps1` normalmente.
+2. Cole o `Workbook_BeforeSave` de `src/vba/pricing/services/workbook_BeforeSave.vb` no `ThisWorkbook`. O script não instala `workbook_*.vb`. Se já existir um `Workbook_BeforeSave`, ponha a linha `Call PriceTable_AntesDeSalvar(SaveAsUI, Cancel)` no início dele.
+3. Na Janela Imediata, rode uma vez `Setup_CriarBotaoNovaRevisao`. O botão aparece à direita de Salvar Precificação, com o estilo de Opções. Rodar de novo só avisa.
+
+**O que o `RunAllTests` cobre agora:**
+
+- `RunEngineNomenclaturaContractTests` (em memória): decomposição de `1010 - PR - NORTE - PIONEIRO - REV4.xlsm`, `rev12` minúsculo, `1002 - PR - X.xlsm` fora do padrão, próxima revisão (`REV1`, `REV3`, `REV10` → 11), próximo número livre (faixa vazia, cheia e fora de ordem), sanitização (`A/B: C?` → `A-B- C-`), nomes de orçamento e o texto de `cfg_RegistroEngine`.
+- `RunPriceTableUiContractTests`, testes novos:
+  - **23:** `PriceTable_AntesDeSalvar` cancela com `SaveAsUI = True` e mostra o aviso do RF-19; com `SaveAsUI = False` (Ctrl+S) não cancela.
+  - **24:** nome da próxima revisão sem disco (REV2 numa pasta com REV1, REV2 e REV10 → REV11; arquivo fora do padrão).
+  - **25 (ponta a ponta):** cria `tmp_test_novarevisao` **ao lado do arquivo de teste**, com uma cópia dele salva como `1002 - PR - TESTE NR - REV2.xlsm` e arquivos vazios `REV1` e `REV10`. Abre a cópia sem eventos, com as macros ligadas (`AutomationSecurity` baixo durante o teste), e roda `PriceTable_NovaRevisao` **dentro da cópia**. Confere que nasce a `REV11`, identificada (RF-17), e que uma cópia fora do padrão só avisa. Fecha tudo sem salvar e apaga a pasta, inclusive em erro. O arquivo de teste não é salvo nem renomeado. Faz `[SKIP]` se o arquivo nunca foi salvo.
+
+**Testes manuais (Critério 20):**
+
+- Arquivo > Salvar como (ou F12): aparece o aviso "Para criar outra tabela, use o Nano Cores Engine..." e nada é salvo. Ctrl+S continua salvando.
+- Numa pasta com `1002 - PR - DEMAIS REGIÕES - REV1.xlsm`, `REV2` e `REV10`, abra a `REV2` e clique em **Nova revisão**. A `REV2` é salva, e o arquivo aberto passa a ser `... - REV11.xlsm`, já com a caixa mostrando `REV11` e sem formulário. Feche e reabra a `REV11`: nenhum aviso.
+- Num arquivo com nome fora do padrão (por exemplo `Demonstrativo de precificação.xlsm`), Nova revisão só avisa "Este arquivo não segue o padrão de nome das revisões..." e não cria nada.
+
+**Decisões e diferenças em relação à spec:**
+
+- **spec-012 implementada só no Step 1**, a pedido do Ícaro (2026-12-12), porque o Step 8 da spec-010 depende dela. O fallback "Esta etapa depende da spec-012..." do Integration Contract 06 não foi implementado: o módulo vai junto no demonstrativo, e as chamadas são diretas.
+- **`PriceTable_PlanejarNovaRevisao`** (Public, acréscimo ao Module 2): é a parte da Nova revisão que não depende de disco, separada para o teste 24. O próprio arquivo atual entra na conta da próxima revisão, mesmo que a listagem da pasta não o traga.
+- **Depois do `SaveAs`**, a Nova revisão aplica o RF-17 no arquivo novo (origem e caixa com a nova revisão, pelo `PriceTable_AoAbrirDemonstrativo`) e salva de novo. Assim a revisão nova já fica gravada identificada, e o Excel não pergunta se quer salvar ao fechar. Ao terminar, mostra "Revisão criada: <nome>".
+- **O arquivo atual é conferido antes de salvar:** fora do padrão, a Nova revisão avisa sem salvar nada.
+- **Nomes do Module 1 da spec-012:** `Engine_NomeArquivoDemonstrativo`, `Engine_NomePastaTabela` e `Engine_NomeArquivoOrcamento` devolvem `""` quando falta alguma parte (número, UF, nome, cliente ou revisão < 1), em vez de levantar erro. `Engine_ProximaRevisao` e `Engine_ProximoNumeroLivre` comparam números como inteiros (`01002` = `1002`; chave de texto ou numérica no `Dictionary`). `Engine_DecomporNomeOrcamento` aceita o nome com ou sem extensão.
+- **`Util_TentarData` no seletor:** o campo só aceita dígitos e barras, e um texto só de dígitos seria lido pelo `Util_TentarData` como número de série do Excel. Por isso a data digitada precisa ter a barra.
+
+Ao terminar, mande o resumo do `RunAllTests` dos dois arquivos, ou as linhas `[FAIL]` e o ponto em que a compilação parou, se parar.
 
 ---
 

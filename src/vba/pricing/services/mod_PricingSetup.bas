@@ -12,6 +12,8 @@ Attribute VB_Name = "mod_PricingSetup"
 '     (spec-010, RF-09).
 '   - Setup_CriarBotaoSalvarPrecificacao: cria a forma "Salvar Precificação"
 '     à direita da forma Opções, no topo da aba da CfPcfic (spec-010, RF-01).
+'   - Setup_CriarBotaoNovaRevisao: cria a forma "Nova revisão" à direita de
+'     "Salvar Precificação" (spec-010, RF-19).
 '   - Setup_MigrarParaBasesExternas: troca as fórmulas da CfPcfic por valores
 '     vindos das bases externas e exclui as abas locais "Produtos" (dProdutos)
 '     e "Impostos" (CfImpostos + CfExcecoesImpostos), com verificações antes.
@@ -59,8 +61,6 @@ Public Sub Setup_CriarBotaoSalvarPrecificacao()
     Dim lista As New clsListState
     Dim ws As Worksheet
     Dim opcoes As Shape
-    Dim botao As Shape
-    Dim protecao As Variant
     Dim esquerda As Double, topo As Double, altura As Double
     Dim textoBotao As String
     Dim errNum As Long, errDesc As String
@@ -90,6 +90,114 @@ Public Sub Setup_CriarBotaoSalvarPrecificacao()
     End If
     If esquerda < ws.Range("B1").Left + 8 Then esquerda = ws.Range("B1").Left + 8
 
+    If Not CriarBotaoDeRotina(ws, FORMA_SALVAR_PRECIFICACAO, textoBotao, MACRO_SALVAR_PRECIFICACAO, opcoes, _
+                              esquerda, topo, altura, errNum, errDesc) Then
+        MsgBox "N" & ChrW(227) & "o foi poss" & ChrW(237) & "vel criar o bot" & ChrW(227) & "o """ & textoBotao & """." & vbCrLf & _
+               "Erro " & errNum & ": " & errDesc, vbCritical
+        Exit Sub
+    End If
+
+    If opcoes Is Nothing Then
+        MsgBox "A forma Op" & ChrW(231) & ChrW(245) & "es n" & ChrW(227) & "o foi encontrada na aba " & ws.Name & "." & vbCrLf & _
+               "O bot" & ChrW(227) & "o """ & textoBotao & """ foi criado em B1 com o estilo padr" & ChrW(227) & "o. " & _
+               "Mova-o se necess" & ChrW(225) & "rio.", vbExclamation
+    Else
+        MsgBox "Bot" & ChrW(227) & "o """ & textoBotao & """ criado " & ChrW(224) & " direita de Op" & ChrW(231) & ChrW(245) & "es.", _
+               vbInformation
+    End If
+End Sub
+
+' ==============================================================================
+' Procedimento: Setup_CriarBotaoNovaRevisao (spec-010, RF-19)
+' Finalidade: Criar a forma botaoNovaRevisao (texto "Nova revisão", macro
+'             PriceTable_NovaRevisao) no topo da aba da CfPcfic
+'             (Output Contract 03B):
+'   - estilo copiado de Opções (PickUp/Apply, mais a fonte do texto);
+'   - à direita de botaoSalvarPrecificacao (Left + Width + 8, mesmo Top e
+'     Height); sem ele, à direita de Opções; sem as duas, em B1 com o estilo
+'     cerúleo padrão e aviso;
+'   - nunca sobre a caixa de identificação (A1:A8): Left mínimo em B1 + 8;
+'   - forma já existente: só avisa, sem duplicar.
+' ==============================================================================
+Public Sub Setup_CriarBotaoNovaRevisao()
+    Dim lista As New clsListState
+    Dim ws As Worksheet
+    Dim opcoes As Shape
+    Dim referencia As Shape
+    Dim esquerda As Double, topo As Double, altura As Double
+    Dim textoBotao As String
+    Dim textoReferencia As String
+    Dim errNum As Long, errDesc As String
+
+    If Not lista.Init() Then
+        MsgBox "Tabela " & TABELA_PRECIFICACAO & " n" & ChrW(227) & "o encontrada neste arquivo.", vbCritical
+        Exit Sub
+    End If
+    Set ws = lista.Planilha
+
+    If Not FormaPeloNome(ws, FORMA_NOVA_REVISAO) Is Nothing Then
+        MsgBox "O bot" & ChrW(227) & "o """ & FORMA_NOVA_REVISAO & """ j" & ChrW(225) & " existe na aba " & _
+               ws.Name & ". Nada foi criado.", vbInformation
+        Exit Sub
+    End If
+
+    textoBotao = "Nova revis" & ChrW(227) & "o"
+    Set opcoes = FormaPeloTexto(ws, "Op" & ChrW(231) & ChrW(245) & "es")
+    Set referencia = FormaPeloNome(ws, FORMA_SALVAR_PRECIFICACAO)
+    If referencia Is Nothing Then
+        Set referencia = opcoes
+        textoReferencia = "Op" & ChrW(231) & ChrW(245) & "es"
+    Else
+        textoReferencia = "Salvar Precifica" & ChrW(231) & ChrW(227) & "o"
+    End If
+
+    If referencia Is Nothing Then
+        esquerda = ws.Range("B1").Left + 8
+        topo = ws.Range("B1").Top + 4
+        altura = 26
+    Else
+        esquerda = referencia.Left + referencia.Width + 8
+        topo = referencia.Top
+        altura = referencia.Height
+    End If
+    If esquerda < ws.Range("B1").Left + 8 Then esquerda = ws.Range("B1").Left + 8
+
+    If Not CriarBotaoDeRotina(ws, FORMA_NOVA_REVISAO, textoBotao, MACRO_NOVA_REVISAO, opcoes, _
+                              esquerda, topo, altura, errNum, errDesc) Then
+        MsgBox "N" & ChrW(227) & "o foi poss" & ChrW(237) & "vel criar o bot" & ChrW(227) & "o """ & textoBotao & """." & vbCrLf & _
+               "Erro " & errNum & ": " & errDesc, vbCritical
+        Exit Sub
+    End If
+
+    If referencia Is Nothing Then
+        MsgBox "As formas Op" & ChrW(231) & ChrW(245) & "es e Salvar Precifica" & ChrW(231) & ChrW(227) & "o n" & ChrW(227) & _
+               "o foram encontradas na aba " & ws.Name & "." & vbCrLf & _
+               "O bot" & ChrW(227) & "o """ & textoBotao & """ foi criado em B1 com o estilo padr" & ChrW(227) & "o. " & _
+               "Mova-o se necess" & ChrW(225) & "rio.", vbExclamation
+    Else
+        MsgBox "Bot" & ChrW(227) & "o """ & textoBotao & """ criado " & ChrW(224) & " direita de " & textoReferencia & "." & _
+               vbCrLf & vbCrLf & "Para bloquear o ""Salvar como"", cole tamb" & ChrW(233) & "m o Workbook_BeforeSave de " & _
+               "src/vba/pricing/services/workbook_BeforeSave.vb no ThisWorkbook.", vbInformation
+    End If
+End Sub
+
+' ==============================================================================
+' Função Privada: CriarBotaoDeRotina
+' Finalidade: Criar uma forma-botão na posição informada, com o estilo da forma
+'             Opções (PickUp/Apply e fonte do texto) ou, sem ela, o estilo
+'             cerúleo padrão; largura ajustada ao texto. Usada pelos botões
+'             Salvar Precificação e Nova revisão (Output Contracts 03 e 03B).
+'             A aba é desprotegida durante a operação e protegida de novo no
+'             fim, inclusive em erro; em erro, a forma criada é removida.
+' Retorno: True se criou; False com o erro em outErrNum/outErrDesc.
+' ==============================================================================
+Private Function CriarBotaoDeRotina(ByVal ws As Worksheet, ByVal nomeForma As String, ByVal textoBotao As String, _
+                                    ByVal macro As String, ByVal opcoes As Shape, _
+                                    ByVal esquerda As Double, ByVal topo As Double, ByVal altura As Double, _
+                                    ByRef outErrNum As Long, ByRef outErrDesc As String) As Boolean
+    Dim botao As Shape
+    Dim protecao As Variant
+
     protecao = PriceTable_DesprotegerAba(ws)
     On Error GoTo Falha
 
@@ -102,8 +210,8 @@ Public Sub Setup_CriarBotaoSalvarPrecificacao()
         botao.Apply
     End If
 
-    botao.Name = FORMA_SALVAR_PRECIFICACAO
-    
+    botao.Name = nomeForma
+
     botao.TextFrame2.TextRange.Text = textoBotao
     If Not opcoes Is Nothing Then Call CopiarFormatacaoTexto(opcoes, botao)
 
@@ -116,7 +224,7 @@ Public Sub Setup_CriarBotaoSalvarPrecificacao()
     botao.Left = esquerda
     botao.Top = topo
     botao.Height = altura
-    botao.OnAction = MACRO_SALVAR_PRECIFICACAO
+    botao.OnAction = macro
     botao.AlternativeText = textoBotao
     If opcoes Is Nothing Then
         botao.Placement = xlFreeFloating
@@ -126,27 +234,17 @@ Public Sub Setup_CriarBotaoSalvarPrecificacao()
     End If
 
     Call PriceTable_RestaurarProtecaoAba(ws, protecao)
-
-    If opcoes Is Nothing Then
-        MsgBox "A forma Op" & ChrW(231) & ChrW(245) & "es n" & ChrW(227) & "o foi encontrada na aba " & ws.Name & "." & vbCrLf & _
-               "O bot" & ChrW(227) & "o """ & textoBotao & """ foi criado em B1 com o estilo padr" & ChrW(227) & "o. " & _
-               "Mova-o se necess" & ChrW(225) & "rio.", vbExclamation
-    Else
-        MsgBox "Bot" & ChrW(227) & "o """ & textoBotao & """ criado " & ChrW(224) & " direita de Op" & ChrW(231) & ChrW(245) & "es.", _
-               vbInformation
-    End If
-    Exit Sub
+    CriarBotaoDeRotina = True
+    Exit Function
 
 Falha:
-    errNum = Err.Number
-    errDesc = Err.Description
+    outErrNum = Err.Number
+    outErrDesc = Err.Description
     On Error Resume Next
     If Not botao Is Nothing Then botao.Delete
     Call PriceTable_RestaurarProtecaoAba(ws, protecao)
     On Error GoTo 0
-    MsgBox "N" & ChrW(227) & "o foi poss" & ChrW(237) & "vel criar o bot" & ChrW(227) & "o """ & textoBotao & """." & vbCrLf & _
-           "Erro " & errNum & ": " & errDesc, vbCritical
-End Sub
+End Function
 
 ' Forma pelo nome; Nothing se não existir.
 Private Function FormaPeloNome(ByVal ws As Worksheet, ByVal nomeForma As String) As Shape

@@ -25,6 +25,11 @@ AMBOS|src/vba/reports/domain/mod_PriceTable_Regioes.bas
 AMBOS|src/vba/reports/services/mod_PriceTable_ParamService.bas
 AMBOS|src/vba/reports/services/tst_PriceTable_UiContractTests.bas
 
+# spec-012, Step 1 (regras puras de nome): Engine e demonstrativos (o botao
+# Nova revisao da spec-010 usa o mesmo modulo)
+AMBOS|src/vba/engine/services/mod_Engine_NomenclaturaService.bas
+AMBOS|src/vba/engine/services/tst_Engine_NomenclaturaTests.bas
+
 # spec-009
 DEMONSTRATIVO|src/vba/pricing/services/mod_Pricing_CostPackageService.bas
 DEMONSTRATIVO|src/vba/pricing/services/mod_PricingPacoteCustos.bas
